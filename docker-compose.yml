@@ -1,0 +1,64 @@
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-castrum}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-castrum}
+      POSTGRES_DB: ${POSTGRES_DB:-castrum}
+    volumes:
+      - postgres18_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-castrum} -d ${POSTGRES_DB:-castrum}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # No published port. The app and worker use db:5432 on the Compose network.
+
+  app:
+    image: castrum:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${APP_BIND_IP:-127.0.0.1}:3000:3000"
+    environment:
+      IMPORT_PATH: /data/imports
+      IMPORT_MAX_MB: ${IMPORT_MAX_MB:-1024}
+      DATABASE_URL: &database_url postgresql://${POSTGRES_USER:-castrum}:${POSTGRES_PASSWORD:-castrum}@db:5432/${POSTGRES_DB:-castrum}?schema=public
+      EVIDENCE_PATH: /data/evidence
+      NODE_ENV: production
+    volumes:
+      - import18_data:/data/imports
+      - ./data/evidence:/data/evidence
+    depends_on:
+      db:
+        condition: service_healthy
+
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/projects').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      start_period: 10s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    image: castrum:local
+    pull_policy: never
+    entrypoint: ["node", "worker.cjs"]
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: *database_url
+      IMPORT_MAX_HOST_MCHARS: ${IMPORT_MAX_HOST_MCHARS:-32}
+      IMPORT_PATH: /data/imports
+    volumes:
+      - import18_data:/data/imports
+    depends_on:
+      app:
+        condition: service_healthy
+    mem_limit: 1g
+
+volumes:
+  import18_data:
+  postgres18_data:
