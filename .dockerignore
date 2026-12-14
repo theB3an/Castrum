@@ -1,0 +1,33 @@
+# Only send build inputs. Keep local data, scans and credentials off the builder.
+**
+!package.json
+!package-lock.json
+!prisma/
+!prisma.config.ts
+!public/
+!src/
+!eslint.config.mjs
+!next.config.ts
+!postcss.config.mjs
+!tailwind.config.ts
+!tsconfig.json
+!docker-entrypoint.sh
+
+# Also exclude private files inside the included directories.
+**/.env*
+**/*.key
+**/*.pem
+**/*.nessus
+**/*.gnmap
+**/*.nmap
+**/testdata/
+**/.local-private/
+**/*.xml
+**/*.har
+**/*.pcap*
+**/*.p12
+**/*.pfx
+**/*.db
+**/*.dump
+**/*.sql
+!prisma/migrations/*/migration.sql

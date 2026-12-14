@@ -1,0 +1,225 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  hosts    Host[]
+  imports  ImportJob[]
+  findings Finding[]
+  notes    Note[]
+}
+
+model Host {
+  id        String  @id @default(cuid())
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  ip       String
+  hostname String?
+  os       String?
+  status   String   @default("new") // free-form or color key: new, interesting, done, etc.
+  color    String? // e.g. "slate", "emerald", "rose", "amber"
+  tags     String[] @default([])
+  notes    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  services    Service[]
+  findings    FindingOccurrence[]
+  credentials Credential[]
+  evidence    Evidence[]
+
+  @@unique([projectId, ip])
+  @@index([projectId])
+}
+
+model Service {
+  id     String @id @default(cuid())
+  hostId String
+  host   Host   @relation(fields: [hostId], references: [id], onDelete: Cascade)
+
+  port        Int
+  protocol    String // tcp / udp
+  serviceName String?
+  product     String?
+  version     String?
+  banner      String?
+  status      String  @default("new")
+  color       String?
+  notes       String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  findings FindingService[]
+
+  @@unique([hostId, port, protocol])
+  @@index([hostId])
+}
+
+model Finding {
+  id        String  @id @default(cuid())
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  pluginId    String?
+  metadata    NessusMetadata[]
+  title       String
+  description String?
+  severity    String // critical, high, medium, low, info
+  cvss        Float?
+  references  String[] @default([])
+  tags        String[] @default([])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  hosts    FindingOccurrence[]
+  evidence Evidence[]
+  notes    Note[]
+
+  @@unique([projectId, pluginId])
+  @@index([projectId, severity])
+}
+
+model FindingOccurrence {
+  findingId String
+  hostId    String
+  finding   Finding @relation(fields: [findingId], references: [id], onDelete: Cascade)
+  host      Host    @relation(fields: [hostId], references: [id], onDelete: Cascade)
+
+  status       String   @default("unverified")
+  notes        String?
+  firstSeen    DateTime @default(now())
+  lastImported DateTime?
+  statusChangedAt DateTime?
+  results      ReportResult[]
+  services     FindingService[]
+
+  @@id([findingId, hostId])
+  @@index([hostId])
+  @@index([findingId, status])
+}
+
+model FindingService {
+  findingId String
+  serviceId String
+  hostId    String
+  occurrence FindingOccurrence @relation(fields: [findingId, hostId], references: [findingId, hostId], onDelete: Cascade)
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([findingId, serviceId])
+}
+
+model Evidence {
+  id        String   @id @default(cuid())
+  findingId String?
+  finding   Finding? @relation(fields: [findingId], references: [id], onDelete: Cascade)
+  hostId    String?
+  host      Host?    @relation(fields: [hostId], references: [id], onDelete: Cascade)
+
+  filename     String
+  originalName String
+  mimeType     String
+  size         Int
+  path         String // relative path on disk
+  caption      String?
+  createdAt    DateTime @default(now())
+
+  @@index([findingId])
+  @@index([hostId])
+}
+
+model Credential {
+  id     String @id @default(cuid())
+  hostId String?
+  host   Host?  @relation(fields: [hostId], references: [id], onDelete: SetNull)
+
+  username  String?
+  secret    String // password or hash
+  type      String // password, hash, ssh_key, etc.
+  notes     String?
+  createdAt DateTime @default(now())
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  findingId String?
+  finding   Finding? @relation(fields: [findingId], references: [id], onDelete: Cascade)
+
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model ImportJob {
+  id        String   @id
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  filename  String
+  bytes     BigInt
+  status    String   @default("queued")
+  progress  Int      @default(0)
+  hosts     Int      @default(0)
+  result    Json?
+  error     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId, createdAt])
+  @@index([status, updatedAt])
+}
+
+// Identical plugin metadata is shared within a finding. Different source values
+// can coexist for different hosts, ports or repeated entries.
+model NessusMetadata {
+  id           String @id
+  findingId    String
+  finding      Finding @relation(fields: [findingId], references: [id], onDelete: Cascade)
+  title        String
+  family       String?
+  severity     String
+  synopsis     String?
+  description  String?
+  solution     String?
+  cves         String[]
+  bids         String[]
+  xrefs        String[]
+  seeAlso      String[]
+  cvssFields   Json
+  results      ReportResult[]
+
+  @@index([findingId])
+}
+
+model ReportResult {
+  id          String @id @default(cuid())
+  findingId   String
+  hostId      String
+  occurrence  FindingOccurrence @relation(fields: [findingId, hostId], references: [findingId, hostId], onDelete: Cascade)
+  metadataId  String?
+  metadata    NessusMetadata? @relation(fields: [metadataId], references: [id], onDelete: Cascade)
+  batch       String
+  position    Int
+  port        Int?
+  protocol    String?
+  serviceName String?
+  hostStart   String?
+  hostEnd     String?
+  output      String?
+
+  @@index([findingId, hostId, position])
+  @@index([metadataId])
+}
