@@ -71,12 +71,70 @@ command on the Docker host.
 docker compose exec app castrum reset-password
 ```
 
-This signs out every session and prints a fresh 24-hour temporary password
+This signs out every session, revokes all agent tokens and prints a fresh 24-hour temporary password
 in your terminal. You'll be prompted to change it on sign-in.
 
 By default, a warning appears two minutes before the 30-minute idle timeout.
 You can extend the session up to its 24-hour lifetime. Queued imports keep
 running after sign-out and automatic status updates don't extend a session.
+
+## Optional read-only MCP
+
+Castrum serves stateless Streamable HTTP at `/mcp` on the web app's port.
+It is disabled by default. The client must support a custom Bearer header.
+OAuth discovery, browser sessions and agent writes are not supported.
+
+For local use, set these values in `.env` and run `docker compose up -d --build`.
+Startup applies the database migration. No additional port is needed.
+
+```dotenv
+MCP_ENABLED=true
+MCP_ORIGIN=http://127.0.0.1:3000
+```
+
+Connect to `http://127.0.0.1:3000/mcp` using that exact hostname. For a shared
+deployment, use an HTTPS reverse proxy and set `MCP_ORIGIN` to the external
+origin, for example `https://castrum.internal`, without a path or trailing slash.
+Restrict direct access to the app. Preserve Host and Authorization, overwrite
+X-Forwarded-Proto with the actual scheme and keep bearer tokens out of logs.
+Plain HTTP is intended only for loopback. A mismatched Host, scheme or supplied
+Origin is rejected. An invalid configuration leaves the endpoint disabled.
+
+After changing the initial administrator password, create a separate agent
+for each integration. Copy the project ID from `/projects/<id>` in the web UI.
+Replace PROJECT_ID below. The second command issues a token valid for 30 days.
+
+```bash
+docker compose exec app castrum agent create consultant-a PROJECT_ID
+docker compose exec app castrum agent token consultant-a 30
+```
+
+Store the token in the client's secret store. It is displayed once. Send
+`Authorization: Bearer <token>` on each request. Only the token hash is stored
+in PostgreSQL. The token lifetime defaults to 30 days and accepts 1–365 days.
+Issue another token for rotation and revoke the old one by ID.
+
+```bash
+docker compose exec app castrum agent list
+docker compose exec app castrum agent projects consultant-a PROJECT_ID OTHER_PROJECT_ID
+docker compose exec app castrum agent disable consultant-a
+docker compose exec app castrum agent enable consultant-a
+docker compose exec app castrum agent revoke TOKEN_ID
+```
+
+The `projects` command replaces all assignments for the agent. Supply 1–100
+existing project IDs. Disabling an agent suspends all its tokens. Revocation
+is permanent. Changes apply to subsequent requests without a restart.
+These agents belong to the single Castrum administrator account.
+
+- `list_projects` returns assigned project names and IDs.
+- `get_project_summary` takes `projectId` and returns the project's name, ID,
+  dates and aggregate host, finding and note counts.
+
+Project names may be sensitive. Review assignments before connecting an
+external AI provider. Descriptions, note contents and raw reports are excluded.
+To turn off MCP, set `MCP_ENABLED=false` and run `docker compose up -d`.
+This does not revoke existing credentials.
 
 ## Import reports
 
@@ -94,6 +152,8 @@ suit most local installations once you've changed the database password.
 | `POSTGRES_PASSWORD` | `castrum` | Set before the first start. Editing this later won't reset the password in an existing database. |
 | `POSTGRES_USER`, `POSTGRES_DB` | `castrum` | Change before the first start if you prefer a different database user or database name. |
 | `APP_BIND_IP` | `127.0.0.1` | Keep for local use or SSH forwarding. Restrict access to the proxy if using HTTPS. |
+| `MCP_ENABLED` | `false` | Set to `true` to enable the read-only MCP endpoint. |
+| `MCP_ORIGIN` | `http://127.0.0.1:3000` | Exact origin clients use, without the `/mcp` path. |
 | `AUTH_IDLE_TIMEOUT_MINUTES` | `30` | Positive whole minutes of inactivity before sign-out. |
 | `AUTH_SESSION_LIFETIME_HOURS` | `24` | Maximum session lifetime in whole hours. |
 | `IMPORT_MAX_MB` | `1024` | Maximum upload size per file in MiB. Set to `2048` for 2 GiB reports if you have enough disk space. |

@@ -17,6 +17,7 @@ model Project {
   imports  ImportJob[]
   findings Finding[]
   notes    Note[]
+  agentGrants AgentProject[]
 }
 
 model Host {
@@ -231,6 +232,7 @@ model User {
   temporaryExpiresAt DateTime?
   lastLogin          DateTime?
   sessions           Session[]
+  agents             Agent[]
 }
 
 model Session {
@@ -242,4 +244,39 @@ model Session {
   absoluteExpiresAt DateTime
 
   @@index([userId])
+}
+
+model Agent {
+  id       String         @id @default(cuid())
+  ownerId  String
+  owner    User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name     String
+  enabled  Boolean        @default(true)
+  grants   AgentProject[]
+  tokens   AgentToken[]
+
+  @@unique([ownerId, name])
+}
+
+model AgentProject {
+  agentId   String
+  projectId String
+  agent     Agent   @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@id([agentId, projectId])
+  @@index([projectId])
+}
+
+model AgentToken {
+  id         String    @id @default(cuid())
+  agentId    String
+  agent      Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+
+  @@index([agentId])
 }

@@ -195,6 +195,7 @@ export async function provision(reset: boolean) {
   if (reset) {
     await prisma.$transaction(async tx => {
       const user = await tx.user.update({ where: { username }, data });
+      await tx.agentToken.updateMany({ where: { agent: { ownerId: user.id }, revokedAt: null }, data: { revokedAt: new Date() } });
       await tx.session.deleteMany({ where: { userId: user.id } });
     });
   } else {
