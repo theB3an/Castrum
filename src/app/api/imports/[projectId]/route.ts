@@ -1,3 +1,4 @@
+import { readImportHistory } from "@/lib/services/import-history";
 import { checkApiAccess } from "@/lib/auth/server";
 import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
@@ -13,15 +14,8 @@ export async function GET(request: Request, { params }: Context) {
   const denied = await checkApiAccess(request);
   if (denied) return denied;
   const { projectId } = await params;
-  const jobs = await prisma.importJob.findMany({
-    where: { projectId },
-    orderBy: { createdAt: "desc" },
-    select: { id: true, filename: true, status: true, hosts: true, progress: true,
-      createdAt: true, updatedAt: true, result: true, error: true },
-  });
-  return Response.json({ maxBytes, jobs: jobs.map(job => ({
-    ...job, retryable: job.status === "failed" && +job.updatedAt > Date.now() - retention,
-  })) }, { headers: { "Cache-Control": "no-store" } });
+  const jobs = await readImportHistory(prisma, { kind: "workspace" }, projectId, retention);
+  return Response.json({ maxBytes, jobs }, { headers: { "Cache-Control": "no-store" } });
 }
 
 // One raw request per file. Require a custom header to prevent cross-site form posts.

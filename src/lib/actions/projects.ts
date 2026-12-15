@@ -3,7 +3,7 @@
 import { requireMutation, requireSession } from "@/lib/auth/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { readProjectSummary } from "@/lib/services/project-summary";
+import { listProjects, readProjectSummary } from "@/lib/services/project-summary";
 import { z } from "zod";
 
 const projectSchema = z.object({
@@ -93,17 +93,7 @@ export async function updateProject(
 
 export async function getProjects() {
   await requireSession();
-  return prisma.project.findMany({
-    orderBy: { updatedAt: "desc" },
-    include: {
-      _count: {
-        select: {
-          hosts: true,
-          findings: true,
-        },
-      },
-    },
-  });
+  return listProjects(prisma, { kind: "workspace" });
 }
 
 export async function getProject(id: string) {

@@ -3,6 +3,7 @@
 import { requireMutation, requireSession } from "@/lib/auth/server";
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
+import { readHosts, readHost } from "@/lib/services/hosts";
 import { prisma } from "@/lib/prisma";
 import { parseTags } from "@/lib/host-meta";
 import { z } from "zod";
@@ -78,52 +79,12 @@ function uniqueServiceError(e: unknown): string | null {
 
 export async function getHosts(projectId: string) {
   await requireSession();
-  return prisma.host.findMany({
-    where: { projectId },
-    orderBy: [{ ip: "asc" }],
-    include: {
-      _count: {
-        select: {
-          services: true,
-          findings: true,
-        },
-      },
-      services: {
-        orderBy: [{ port: "asc" }, { protocol: "asc" }],
-        take: 8,
-        select: {
-          id: true,
-          port: true,
-          protocol: true,
-          serviceName: true,
-        },
-      },
-    },
-  });
+  return readHosts(prisma, { kind: "workspace" }, projectId);
 }
 
 export async function getHost(projectId: string, hostId: string) {
   await requireSession();
-  return prisma.host.findFirst({
-    where: { id: hostId, projectId },
-    include: {
-      services: {
-        orderBy: [{ port: "asc" }, { protocol: "asc" }],
-      },
-      findings: {
-        select: {
-          status: true,
-          finding: {
-            select: {
-              id: true,
-              title: true,
-              severity: true,
-            },
-          },
-        },
-      },
-    },
-  });
+  return readHost(prisma, { kind: "workspace" }, projectId, hostId);
 }
 
 export async function createHost(

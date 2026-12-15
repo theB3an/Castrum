@@ -2,6 +2,8 @@
 
 import { requireMutation, requireSession } from "@/lib/auth/server";
 import { revalidatePath } from "next/cache";
+import { readFindings, readFinding, readOccurrence } from "@/lib/services/findings";
+import { readProjectHostsForPicker } from "@/lib/services/hosts";
 import { prisma } from "@/lib/prisma";
 import { parseTags } from "@/lib/host-meta";
 import {
@@ -77,76 +79,26 @@ async function assertProjectHosts(projectId: string, hostIds: string[]) {
   return hosts.map((h) => h.id);
 }
 
-const hostSummary = { id: true, ip: true, hostname: true } as const;
-
 export async function getFindings(projectId: string) {
   await requireSession();
-  return prisma.finding.findMany({
-    where: { projectId },
-    orderBy: { updatedAt: "desc" },
-    select: {
-      id: true, title: true, description: true, severity: true, cvss: true,
-      tags: true, updatedAt: true, pluginId: true,
-      hosts: { select: { status: true, host: { select: hostSummary } } },
-    },
-  });
+  return readFindings(prisma, { kind: "workspace" }, projectId);
 }
 
 export async function getFinding(projectId: string, findingId: string) {
   await requireSession();
-  return prisma.finding.findFirst({
-    where: { id: findingId, projectId },
-    include: {
-      hosts: {
-        orderBy: { host: { ip: "asc" } },
-        select: {
-          host: { select: hostSummary },
-          status: true,
-          firstSeen: true,
-          lastImported: true,
-          statusChangedAt: true,
-          services: {
-            orderBy: { service: { port: "asc" } },
-            select: { service: { select: { port: true, protocol: true, serviceName: true } } },
-          },
-        },
-      },
-    },
-  });
+  return readFinding(prisma, { kind: "workspace" }, projectId, findingId);
 }
 
 // Output and source metadata are fetched separately when a result is opened.
 export async function getOccurrence(projectId: string, findingId: string, hostId: string) {
   await requireSession();
-  return prisma.findingOccurrence.findFirst({
-    where: { findingId, hostId, finding: { projectId }, host: { projectId } },
-    select: {
-      notes: true,
-      results: {
-        orderBy: { position: "asc" },
-        select: {
-          id: true, port: true, protocol: true, serviceName: true, hostStart: true,
-          hostEnd: true, metadataId: true,
-        },
-      },
-    },
-  });
+  return readOccurrence(prisma, { kind: "workspace" }, projectId, findingId, hostId);
 }
 
 /** Lightweight host list for link pickers */
 export async function getProjectHostsForPicker(projectId: string) {
   await requireSession();
-  return prisma.host.findMany({
-    where: { projectId },
-    orderBy: { ip: "asc" },
-    select: {
-      id: true,
-      ip: true,
-      hostname: true,
-      color: true,
-      status: true,
-    },
-  });
+  return readProjectHostsForPicker(prisma, { kind: "workspace" }, projectId);
 }
 
 export async function createFinding(
