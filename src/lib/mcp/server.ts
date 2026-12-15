@@ -9,7 +9,8 @@ import { FINDING_SEVERITIES, FINDING_STATUSES } from "../finding-meta";
 import { IMPORT_STATUSES, readImportPage } from "../services/import-history";
 import { readFindingSummary, readProjectProgress, readReviewSummary } from "../services/project-reports";
 import { prisma } from "../prisma";
-import type { ProjectAccess } from "../services/project-access";
+import type { AgentAccess } from "./credentials";
+import { executeWrite, writeInputs } from "./writes";
 import { listProjects, readProjectSummary } from "../services/project-summary";
 
 function text(value: unknown) {
@@ -46,7 +47,7 @@ async function report(load: () => Promise<unknown>) {
 }
 
 // Each stateless request gets a fresh server closed over its own grants.
-export async function serveMcp(request: Request, access: ProjectAccess) {
+export async function serveMcp(request: Request, access: AgentAccess) {
   const server = new McpServer({ name: "castrum", version: "0.1.0-alpha.3" });
   server.registerTool("list_projects", {
     description: "List the IDs and names of projects shared with this agent.",
@@ -181,6 +182,81 @@ export async function serveMcp(request: Request, access: ProjectAccess) {
     },
     annotations,
   }, ({ projectId, ...options }) => report(() => readImportPage(prisma, access, projectId, options)));
+
+  if (access.canWrite) {
+    const writeDescriptions = {
+      set_finding_severity: "Change a finding's severity in an assigned project.",
+      add_finding: "Create a finding in an assigned project. Link hosts with add_occurrence.",
+      add_occurrence: "Link an existing finding to a host in the same project.",
+      add_occurrence_note: "Append notes to one finding review on a host.",
+      set_occurrence_status: "Change the review status of a finding on a host.",
+      add_service: "Add a service to an existing host in the same project.",
+      set_service_status: "Change a service's workflow status.",
+      set_host_status: "Change a host's workflow status.",
+      add_host_note: "Append notes to an existing host.",
+      add_service_note: "Append notes to an existing service.",
+      add_finding_note: "Add a shared note to an existing finding.",
+      update_finding_details: "Update selected finding fields. Pass expectedUpdatedAt from get_finding_details to avoid overwriting a newer edit.",
+      link_service_to_occurrence: "Link an existing service to a finding review on the same host.",
+      add_host: "Add a host to an assigned project.",
+      update_host_details: "Update selected host fields. Pass expectedUpdatedAt from get_host_details.",
+      update_service_details: "Update selected service fields. Pass expectedUpdatedAt from get_service_details.",
+    } as const;
+    const writeAnnotations = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+    async function write(action: keyof typeof writeInputs, input: { projectId: string; [key: string]: unknown }) {
+      const result = await executeWrite(access, action, input);
+      return result.error ? failure(result.error) : text(result);
+    }
+    server.registerTool("set_finding_severity", {
+      description: writeDescriptions.set_finding_severity, inputSchema: writeInputs.set_finding_severity, annotations: writeAnnotations,
+    }, args => write("set_finding_severity", args));
+    server.registerTool("add_finding", {
+      description: writeDescriptions.add_finding, inputSchema: writeInputs.add_finding, annotations: writeAnnotations,
+    }, args => write("add_finding", args));
+    server.registerTool("add_occurrence", {
+      description: writeDescriptions.add_occurrence, inputSchema: writeInputs.add_occurrence, annotations: writeAnnotations,
+    }, args => write("add_occurrence", args));
+    server.registerTool("add_occurrence_note", {
+      description: writeDescriptions.add_occurrence_note, inputSchema: writeInputs.add_occurrence_note, annotations: writeAnnotations,
+    }, args => write("add_occurrence_note", args));
+    server.registerTool("set_occurrence_status", {
+      description: writeDescriptions.set_occurrence_status, inputSchema: writeInputs.set_occurrence_status, annotations: writeAnnotations,
+    }, args => write("set_occurrence_status", args));
+    server.registerTool("add_service", {
+      description: writeDescriptions.add_service, inputSchema: writeInputs.add_service, annotations: writeAnnotations,
+    }, args => write("add_service", args));
+    server.registerTool("set_service_status", {
+      description: writeDescriptions.set_service_status, inputSchema: writeInputs.set_service_status, annotations: writeAnnotations,
+    }, args => write("set_service_status", args));
+    server.registerTool("set_host_status", {
+      description: writeDescriptions.set_host_status, inputSchema: writeInputs.set_host_status, annotations: writeAnnotations,
+    }, args => write("set_host_status", args));
+    server.registerTool("add_host_note", {
+      description: writeDescriptions.add_host_note, inputSchema: writeInputs.add_host_note, annotations: writeAnnotations,
+    }, args => write("add_host_note", args));
+
+    server.registerTool("add_service_note", {
+      description: writeDescriptions.add_service_note, inputSchema: writeInputs.add_service_note, annotations: writeAnnotations,
+    }, args => write("add_service_note", args));
+    server.registerTool("add_finding_note", {
+      description: writeDescriptions.add_finding_note, inputSchema: writeInputs.add_finding_note, annotations: writeAnnotations,
+    }, args => write("add_finding_note", args));
+    server.registerTool("update_finding_details", {
+      description: writeDescriptions.update_finding_details, inputSchema: writeInputs.update_finding_details, annotations: writeAnnotations,
+    }, args => write("update_finding_details", args));
+    server.registerTool("link_service_to_occurrence", {
+      description: writeDescriptions.link_service_to_occurrence, inputSchema: writeInputs.link_service_to_occurrence, annotations: writeAnnotations,
+    }, args => write("link_service_to_occurrence", args));
+    server.registerTool("add_host", {
+      description: writeDescriptions.add_host, inputSchema: writeInputs.add_host, annotations: writeAnnotations,
+    }, args => write("add_host", args));
+    server.registerTool("update_host_details", {
+      description: writeDescriptions.update_host_details, inputSchema: writeInputs.update_host_details, annotations: writeAnnotations,
+    }, args => write("update_host_details", args));
+    server.registerTool("update_service_details", {
+      description: writeDescriptions.update_service_details, inputSchema: writeInputs.update_service_details, annotations: writeAnnotations,
+    }, args => write("update_service_details", args));
+  }
 
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined, enableJsonResponse: true, maxRequestBodySize: 65536,

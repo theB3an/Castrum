@@ -12,13 +12,13 @@ import type { Agent, AgentCommand } from "@/lib/mcp/agents";
 type Project = { id: string; name: string };
 type Panel =
   | { action: "create" }
-  | { action: "projects" | "toggle" | "token"; agent: Agent }
+  | { action: "projects" | "toggle" | "write" | "token"; agent: Agent }
   | { action: "revoke"; agent: Agent; tokenId: string }
   | { action: "issued"; token: string };
 
 const titles = {
   create: "New agent", projects: "Edit projects", token: "Generate token",
-  revoke: "Revoke token", issued: "Save your token",
+  revoke: "Revoke token", issued: "Save your token", write: "Write access",
 };
 
 function date(value: Date) {
@@ -33,6 +33,7 @@ export function AgentManager({ agents, projects, now }: { agents: Agent[]; proje
   const names = new Map(projects.map(p => [p.id, p.name]));
   const title = !panel ? "" : panel.action === "toggle"
     ? panel.agent.enabled ? "Disable agent" : "Enable agent"
+    : panel.action === "write" ? panel.agent.canWrite ? "Disable writes" : "Enable writes"
     : titles[panel.action];
 
   function open(next: Panel | null) {
@@ -55,6 +56,9 @@ export function AgentManager({ agents, projects, now }: { agents: Agent[]; proje
         command = { action: panel.action, name, projects: ids };
         break;
       }
+      case "write":
+        command = { action: "write", name, enabled: !panel.agent.canWrite };
+        break;
       case "toggle":
         command = { action: "toggle", name, enabled: !panel.agent.enabled };
         break;
@@ -105,6 +109,9 @@ export function AgentManager({ agents, projects, now }: { agents: Agent[]; proje
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => open({ action: "toggle", agent })}>
                 {agent.enabled ? "Disable" : "Enable"}
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => open({ action: "write", agent })}>
+                {agent.canWrite ? "Disable writes" : "Enable writes"}
               </Button>
               <Button size="sm" variant="brass" disabled={!agent.enabled || !agent.grants.length}
                 onClick={() => open({ action: "token", agent })}><KeyRound />Generate token</Button>
@@ -171,6 +178,9 @@ export function AgentManager({ agents, projects, now }: { agents: Agent[]; proje
             {panel.action === "token" && <label className="block">Lifetime in days (1–365)
               <Input className="mt-2" type="number" name="days" min={1} max={365} required defaultValue={30} />
             </label>}
+            {panel.action === "write" && <p>{panel.agent.canWrite ?
+              "This agent will keep read access but lose permission to change project data." :
+              "This agent will be able to create findings and services, update statuses and append notes in its assigned projects. Changes are logged."}</p>}
             {panel.action === "toggle" && <p>{panel.agent.enabled ?
               "All tokens will stop working until you enable this agent again." :
               "Unexpired tokens that have not been revoked will work again."}</p>}

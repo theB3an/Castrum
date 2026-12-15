@@ -16,10 +16,12 @@ export async function manageAgents([command, name, ...args]: string[]) {
     input = { action: "revoke", tokenId: name };
   } else if (command === "token" && args.length <= 1) {
     input = { action: "token", name, days: Number(args[0] ?? 30) };
+  } else if ((command === "write-enable" || command === "write-disable") && !args.length) {
+    input = { action: "write", name, enabled: command === "write-enable" };
   } else if ((command === "enable" || command === "disable") && !args.length) {
     input = { action: "toggle", name, enabled: command === "enable" };
   } else {
-    throw new Error("Expected agent list, create, projects, token, revoke, enable or disable.");
+    throw new Error("Expected agent list, create, projects, token, revoke, enable, disable, write-enable or write-disable.");
   }
   const { error, issued } = await changeAgent(id, input);
   if (error) throw new Error(error);

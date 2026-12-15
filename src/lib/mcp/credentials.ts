@@ -27,7 +27,9 @@ export async function issueToken(ownerId: string, agentId: string, days: number)
   });
 }
 
-export async function authenticateAgent(header: string | null): Promise<ProjectAccess | null> {
+export type AgentAccess = ProjectAccess & { agentId: string; tokenId: string; canWrite: boolean };
+
+export async function authenticateAgent(header: string | null): Promise<AgentAccess | null> {
   const match = /^Bearer (cas_[A-Za-z0-9_-]{43})$/i.exec(header ?? "");
   if (!match) return null;
   const now = new Date();
@@ -38,12 +40,13 @@ export async function authenticateAgent(header: string | null): Promise<ProjectA
     },
     select: {
       id: true, lastUsedAt: true,
-      agent: { select: { grants: { select: { projectId: true } } } },
+      agent: { select: { id: true, canWrite: true, grants: { select: { projectId: true } } } },
     },
   });
   if (!row) return null;
   if (!row.lastUsedAt || +now - +row.lastUsedAt >= 60000) {
     await prisma.agentToken.updateMany({ where: { id: row.id }, data: { lastUsedAt: now } });
   }
-  return { kind: "projects", projectIds: new Set(row.agent.grants.map(g => g.projectId)) };
+  return { kind: "projects", projectIds: new Set(row.agent.grants.map(g => g.projectId)),
+    agentId: row.agent.id, tokenId: row.id, canWrite: row.agent.canWrite };
 }

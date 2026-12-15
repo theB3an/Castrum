@@ -9,6 +9,7 @@ const commandSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("create"), name, projects }),
   z.object({ action: z.literal("projects"), name, projects }),
   z.object({ action: z.literal("toggle"), name, enabled: z.boolean() }),
+  z.object({ action: z.literal("write"), name, enabled: z.boolean() }),
   z.object({ action: z.literal("token"), name, days: z.number().int().min(1).max(365) }),
   z.object({ action: z.literal("revoke"), tokenId: id }),
 ]);
@@ -21,7 +22,7 @@ export function listAgents(ownerId: string) {
     where: { ownerId },
     orderBy: { name: "asc" },
     select: {
-      id: true, name: true, enabled: true, grants: { select: { projectId: true } },
+      id: true, name: true, enabled: true, canWrite: true, grants: { select: { projectId: true } },
       tokens: {
         orderBy: { createdAt: "desc" },
         select: { id: true, createdAt: true, expiresAt: true, revokedAt: true, lastUsedAt: true },
@@ -64,6 +65,10 @@ export async function changeAgent(ownerId: string, input: AgentCommand): Promise
     return {};
   }
   if (!agent) return { error: "Unknown agent." };
+  if (cmd.action === "write") {
+    await prisma.agent.update({ where: { id: agent.id, ownerId }, data: { canWrite: cmd.enabled } });
+    return {};
+  }
   if (cmd.action === "toggle") {
     await prisma.agent.update({ where: { id: agent.id, ownerId }, data: { enabled: cmd.enabled } });
     return {};

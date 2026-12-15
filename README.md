@@ -82,7 +82,7 @@ running after sign-out and automatic status updates don't extend a session.
 
 Castrum serves stateless Streamable HTTP at `/mcp` on the web app's port.
 It is disabled by default. The client must support a custom Bearer header.
-OAuth discovery, browser sessions and agent writes are not supported.
+OAuth discovery and browser sessions are not supported. Agent writes require an explicit permission.
 
 For local use, set these values in `.env` and run `docker compose up -d --build`.
 Startup applies the database migration. No additional port is needed.
@@ -127,12 +127,18 @@ docker compose exec app castrum agent projects consultant-a PROJECT_ID OTHER_PRO
 docker compose exec app castrum agent disable consultant-a
 docker compose exec app castrum agent enable consultant-a
 docker compose exec app castrum agent revoke TOKEN_ID
+docker compose exec app castrum agent write-enable consultant-a
+docker compose exec app castrum agent write-disable consultant-a
 ```
 
 The `projects` command replaces all assignments for the agent. Supply 1–100
 existing project IDs. Disabling an agent suspends all its tokens. Revocation
 is permanent. Changes apply to subsequent requests without a restart.
-These agents belong to the single Castrum administrator account.
+These agents belong to the single Castrum administrator account. Agents begin
+with read access only. Enable **Write access** for an agent in the settings
+page, or use `write-enable` in the CLI. The permission applies to its assigned
+projects, can be disabled immediately, and does not require a new token.
+Successful MCP changes are logged with agent, project, action, target and time.
 
 - `list_projects` returns assigned project names and IDs.
 - `get_project_summary` takes `projectId` and returns the project's name, ID,
@@ -208,6 +214,23 @@ If Codex CLI returns HTTP 401 after token rotation but a direct request
 works, check that the configured bearer token variable is exported. Run
 `codex --no-daemon` in that terminal to bypass a background process that
 may still have the previous environment.
+
+## MCP write tools
+
+Agents with write access can call `set_finding_severity`, `add_finding`,
+`add_occurrence`, `add_occurrence_note`, `set_occurrence_status`,
+`add_service`, `set_service_status`, `set_host_status` and `add_host_note`.
+Additional tools include `add_service_note`, `add_finding_note`,
+`update_finding_details`, `link_service_to_occurrence`, `add_host`,
+`update_host_details` and `update_service_details`. The three detail update
+tools require `expectedUpdatedAt` from the corresponding read tool and reject
+stale edits. The finding note creates a separate note record, while host,
+service and occurrence notes append to existing text.
+Use the existing read tools to obtain record IDs. Notes are appended to the
+existing text. `get_host_details`, `get_service_details` and
+`get_review_details` read the current notes. Agents cannot delete records or
+change credentials. Writes are limited to assigned projects and recorded in
+an audit log with the names of the fields changed. Duplicate service ports or finding occurrences return an error.
 
 ## Import reports
 

@@ -252,8 +252,10 @@ model Agent {
   owner    User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   name     String
   enabled  Boolean        @default(true)
+  canWrite Boolean        @default(false)
   grants   AgentProject[]
   tokens   AgentToken[]
+  changes  AgentChange[]
 
   @@unique([ownerId, name])
 }
@@ -279,4 +281,18 @@ model AgentToken {
   revokedAt  DateTime?
 
   @@index([agentId])
+}
+
+model AgentChange {
+  id        String   @id @default(cuid())
+  agentId   String
+  projectId String
+  action    String
+  targetId  String
+  fields    String[] @default([])
+  createdAt DateTime @default(now())
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+  @@index([agentId, createdAt])
 }
