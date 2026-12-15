@@ -3,6 +3,7 @@
 import { requireMutation, requireSession } from "@/lib/auth/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { readProjectSummary } from "@/lib/services/project-summary";
 import { z } from "zod";
 
 const projectSchema = z.object({
@@ -107,16 +108,5 @@ export async function getProjects() {
 
 export async function getProject(id: string) {
   await requireSession();
-  return prisma.project.findUnique({
-    where: { id },
-    include: {
-      _count: {
-        select: {
-          hosts: true,
-          findings: true,
-          notes: true,
-        },
-      },
-    },
-  });
+  return readProjectSummary(prisma, { kind: "workspace" }, id);
 }
