@@ -20,7 +20,7 @@ export default async function AgentsPage() {
         <Link href="/account" className="text-sm text-brass hover:underline">← Account settings</Link>
         <h1 className="mt-3 text-2xl font-semibold tracking-tight">Agents</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Agents can read assigned project names and summary counts. They cannot edit data or read notes.
+          Agents can read assigned project data, including host, service and finding notes. They cannot edit data or read stored credentials or raw scan output.
         </p>
       </div>
       <div className="rounded-lg border border-border bg-secondary/40 px-4 py-3 text-sm">
