@@ -1,7 +1,9 @@
 "use server";
 
+import { requireMutation, requireSession } from "@/lib/auth/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { setServiceStatus } from "@/lib/service-status";
 
 export type ServiceActionState = {
   success?: boolean;
@@ -47,6 +49,7 @@ export type ServiceGroup = {
 export async function getServicesGrouped(
   projectId: string
 ): Promise<ServiceGroup[]> {
+  await requireSession();
   const rows = await prisma.service.findMany({
     where: { host: { projectId } },
     orderBy: [{ port: "asc" }, { protocol: "asc" }],
@@ -155,6 +158,7 @@ export async function renameServiceGroups(
   groups: ServiceGroupKey[],
   newServiceName: string
 ): Promise<ServiceActionState> {
+  await requireMutation();
   if (!groups.length) {
     return { error: "No service groups selected" };
   }
@@ -242,4 +246,16 @@ function compareIp(a: string, b: string): number {
     return 0;
   }
   return a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+}
+
+export async function updateServiceStatus(
+  projectId: string, hostId: string, serviceId: string, status: string
+): Promise<ServiceActionState> {
+  await requireMutation();
+  const result = await setServiceStatus({ projectId, hostId, serviceId, status });
+  if (result.success) {
+    revalidatePath(`/projects/${projectId}/hosts/${hostId}`);
+    revalidatePath(`/projects/${projectId}/services`);
+  }
+  return result;
 }

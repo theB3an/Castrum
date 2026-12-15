@@ -1,15 +1,18 @@
 "use server";
 
+import { requireMutation } from "@/lib/auth/server";
 import { rm } from "node:fs/promises";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { filePath } from "@/lib/imports/storage";
 
 export async function clearProjectData(projectId: string, confirmation: string) {
+  await requireMutation();
   return removeData(projectId, confirmation, "clear");
 }
 
 export async function deleteProject(projectId: string, confirmation: string) {
+  await requireMutation();
   return removeData(projectId, confirmation, "delete");
 }
 

@@ -20,11 +20,18 @@ finding.
 
 Castrum was developed with the help of AI.
 
-> [!WARNING]
-> Castrum is currently a single-user app with no login. Anyone who can reach the web
-> port can read, change or delete project data. Keep it on a trusted machine.
+Castrum requires a login and has one local account, `castrum`. The app
+serves HTTP on localhost by default. For remote use, keep the default
+binding and forward the port over SSH, or use an HTTPS reverse proxy
+that preserves the Host header and sets X-Forwarded-Proto. Direct HTTP
+over a network exposes passwords and session cookies.
 
 ## Run with Docker
+
+> [!IMPORTANT]
+> Alpha 2 requires a fresh database when moving from a build that used
+> pg-boss 10. The new worker cannot upgrade that queue schema directly.
+> Rebuilding the containers alone reuses the existing PostgreSQL volume.
 
 From the repository root, create a local configuration file.
 
@@ -40,13 +47,42 @@ Then start the app, PostgreSQL and the background worker.
 docker compose up -d --build
 ```
 
-Open [Castrum](http://127.0.0.1:3000), create a project and go to **Import**.
-Upload a Nessus `.nessus`
-file, Nmap XML or greppable output. Keep the page open until the upload
-finishes. Once the file is queued, you can leave and check progress later.
+On first startup with a new database, the app prints a temporary password once.
+Keep access to these logs private.
 
-Keep your original reports separately. Castrum removes successful uploads
-after processing and retains failed uploads for retry for 24 hours.
+```bash
+docker compose logs app
+```
+
+Open [Castrum](http://127.0.0.1:3000), sign in as `castrum` within 24 hours
+and choose a new password (12–128 characters). Rebuilding or restarting the
+app with the same database keeps the account intact. If you run the code
+outside Docker, use Node.js 24.7 or newer for Argon2id support and run
+`npm run build:auth && node build/auth-cli.cjs init` after migrating the database.
+
+## Manage access
+
+Use the account menu to change your password or sign out. Changing the
+password keeps this browser signed in and revokes other sessions.
+If the temporary password expires or you lose access, run the following
+command on the Docker host.
+
+```bash
+docker compose exec app castrum reset-password
+```
+
+This signs out every session and prints a fresh 24-hour temporary password
+in your terminal. You'll be prompted to change it on sign-in.
+
+By default, a warning appears two minutes before the 30-minute idle timeout.
+You can extend the session up to its 24-hour lifetime. Queued imports keep
+running after sign-out and automatic status updates don't extend a session.
+
+## Import reports
+
+Create a project and go to **Import**.
+Upload a Nessus `.nessus` file, Nmap XML or greppable output. Keep the page open until the upload
+finishes. Once the file is queued, you can leave and check progress later.
 
 ## Configure `.env`
 
@@ -57,7 +93,9 @@ suit most local installations once you've changed the database password.
 | --- | --- | --- |
 | `POSTGRES_PASSWORD` | `castrum` | Set before the first start. Editing this later won't reset the password in an existing database. |
 | `POSTGRES_USER`, `POSTGRES_DB` | `castrum` | Change before the first start if you prefer a different database user or database name. |
-| `APP_BIND_IP` | `127.0.0.1` | Keep for local use. For trusted LAN access, use the Docker host's LAN address, such as `192.168.1.20`, and restrict access to the web port. |
+| `APP_BIND_IP` | `127.0.0.1` | Keep for local use or SSH forwarding. Restrict access to the proxy if using HTTPS. |
+| `AUTH_IDLE_TIMEOUT_MINUTES` | `30` | Positive whole minutes of inactivity before sign-out. |
+| `AUTH_SESSION_LIFETIME_HOURS` | `24` | Maximum session lifetime in whole hours. |
 | `IMPORT_MAX_MB` | `1024` | Maximum upload size per file in MiB. Set to `2048` for 2 GiB reports if you have enough disk space. |
 | `IMPORT_MAX_HOST_MCHARS` | `32` | Raise only if one XML host or text line exceeds the parser limit. Each unit is 1,048,576 characters. The worker has a 1 GiB memory limit. |
 
@@ -67,7 +105,6 @@ You can leave those three entries alone.
 
 Apply changes with `docker compose up -d`. If you changed `APP_BIND_IP`,
 open the new address on port `3000`.
-
 
 ## License
 

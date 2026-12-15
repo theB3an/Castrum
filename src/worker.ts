@@ -1,4 +1,4 @@
-import PgBoss from "pg-boss";
+import { PgBoss } from "pg-boss";
 import { mkdir, readdir, rm, stat } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { prisma } from "./lib/prisma";
@@ -66,10 +66,13 @@ async function cleanup() {
 
 async function main() {
   await mkdir(directory, { recursive: true, mode: 0o700 });
-  const boss = new PgBoss({ connectionString: process.env.DATABASE_URL, schedule: false });
+  const boss = new PgBoss({
+    connectionString: process.env.DATABASE_URL,
+    schedule: false,
+  });
   boss.on("error", e => console.error("Queue error", e.message));
   await boss.start();
-  await boss.createQueue(queue, { name: queue, policy: "short" });
+  await boss.createQueue(queue, { policy: "short" });
   await boss.work<{id:string}>(queue, { pollingIntervalSeconds: 1 }, async ([job]) => run(job.data.id));
   console.log("Import worker ready");
   let cleaned = 0;
@@ -84,7 +87,7 @@ async function main() {
       where: { status: "queued" }, orderBy: { createdAt: "asc" }, select: { id: true }, take: 10,
     });
     for (const { id } of pending) {
-      await boss.send(queue, { id }, { singletonKey: id, expireInHours: 3, retryLimit: 0 });
+      await boss.send(queue, { id }, { singletonKey: id, expireInSeconds: 3 * 60 * 60, retryLimit: 0 });
     }
     if (Date.now() - cleaned >= hour) {
       await cleanup();

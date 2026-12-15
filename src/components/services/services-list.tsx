@@ -17,6 +17,9 @@ import {
   Server,
   X,
 } from "lucide-react";
+import { ServiceStatusPicker } from "@/components/hosts/host-status-picker";
+import { compareServiceValues, useServiceSort } from "./service-sort";
+import { AnalystNotes } from "@/components/analyst-notes";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -584,6 +587,12 @@ function ServiceGroupRows({
   onToggleSelect: () => void;
   onQuickRename: () => void;
 }) {
+  const sort = useServiceSort<"ip" | "product" | "version" | "status" | "banner" | "notes">("ip");
+  // The original host order provides the IP tie-breaker for equal values.
+  const instances = isOpen ? [...group.hosts].sort((a, b) =>
+    compareServiceValues(a[sort.key], b[sort.key], sort.ascending, sort.key === "status")
+  ) : [];
+  const showBanner = isOpen && group.hosts.some(host => host.banner);
   const previewHosts = group.hosts.slice(0, 6);
 
   return (
@@ -693,25 +702,20 @@ function ServiceGroupRows({
       {isOpen && (
         <tr className="border-b border-border/50 bg-fort-900/40">
           <td colSpan={7} className="px-4 py-3">
-            <div className="rounded-md border border-border/60 overflow-hidden">
+            <div className="rounded-md border border-border/60 overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
                   <tr className="bg-secondary/40 text-left text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
-                    <th className="px-3 py-2 font-medium">Host</th>
-                    <th className="px-3 py-2 font-medium hidden sm:table-cell">
-                      Product
-                    </th>
-                    <th className="px-3 py-2 font-medium hidden md:table-cell">
-                      Version
-                    </th>
-                    <th className="px-3 py-2 font-medium">Status</th>
-                    <th className="px-3 py-2 font-medium hidden lg:table-cell">
-                      Notes / banner
-                    </th>
+                    {sort.header("ip", "Host")}
+                    {sort.header("product", "Product", "hidden sm:table-cell")}
+                    {sort.header("version", "Version", "hidden md:table-cell")}
+                    {sort.header("status", "Status")}
+                    {showBanner && sort.header("banner", "Banner")}
+                    {sort.header("notes", "Notes")}
                   </tr>
                 </thead>
                 <tbody>
-                  {group.hosts.map((h) => (
+                  {instances.map((h) => (
                     <tr
                       key={h.serviceId}
                       className="border-t border-border/40 hover:bg-secondary/20"
@@ -737,11 +741,18 @@ function ServiceGroupRows({
                       <td className="px-3 py-2 hidden md:table-cell font-mono text-muted-foreground">
                         {h.version || "—"}
                       </td>
-                      <td className="px-3 py-2 capitalize text-muted-foreground">
-                        {h.status.replace(/_/g, " ")}
+                      <td className="px-3 py-2">
+                        <ServiceStatusPicker projectId={projectId} hostId={h.hostId} serviceId={h.serviceId}
+                          status={h.status} label={`${h.ip} · ${group.port}/${group.protocol}`} />
                       </td>
-                      <td className="px-3 py-2 hidden lg:table-cell text-muted-foreground max-w-xs truncate font-mono">
-                        {h.notes || h.banner || "—"}
+                      {showBanner && (
+                        <td className="max-w-xs truncate px-3 py-2 font-mono text-muted-foreground"
+                          title={h.banner ?? undefined}>{h.banner || "—"}</td>
+                      )}
+                      <td className="px-3 py-2">
+                        <AnalystNotes scope="Service" projectId={projectId} hostId={h.hostId}
+                          serviceId={h.serviceId} notes={h.notes}
+                          context={`${h.ip} · ${group.port}/${group.protocol} ${group.serviceName ?? ""}`} />
                       </td>
                     </tr>
                   ))}

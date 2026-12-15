@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { updateServiceStatus } from "@/lib/actions/services";
 import { Check, ChevronDown, Loader2 } from "lucide-react";
 import {
   DropdownMenu,
@@ -25,14 +25,27 @@ type HostStatusPickerProps = {
   className?: string;
 };
 
-export function HostStatusPicker({
-  projectId,
-  hostId,
-  status,
-  size = "default",
-  className,
-}: HostStatusPickerProps) {
-  const router = useRouter();
+export function HostStatusPicker({ projectId, hostId, ...props }: HostStatusPickerProps) {
+  return <StatusPicker {...props} label="Host" save={next => updateHostStatus(projectId, hostId, next)} />;
+}
+
+export function ServiceStatusPicker({ projectId, hostId, serviceId, status, label }: {
+  projectId: string;
+  hostId: string;
+  serviceId: string;
+  status: string;
+  label: string;
+}) {
+  return <StatusPicker status={status} label={label} size="sm"
+    save={next => updateServiceStatus(projectId, hostId, serviceId, next)} />;
+}
+
+function StatusPicker({ status, size = "default", className, label, save }:
+  Pick<HostStatusPickerProps, "status" | "size" | "className"> & {
+    label: string;
+    save: (next: string) => Promise<{ success?: boolean; error?: string }>;
+  }
+) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [display, setDisplay] = useState(status);
@@ -47,13 +60,12 @@ export function HostStatusPicker({
     setError(null);
     setDisplay(next);
     startTransition(async () => {
-      const result = await updateHostStatus(projectId, hostId, next);
+      const result = await save(next).catch(() => ({ success: false, error: "Could not save status. Try again." }));
       if (!result.success) {
         setError(result.error ?? "Failed to update");
         setDisplay(previous);
         return;
       }
-      router.refresh();
     });
   }
 
@@ -70,6 +82,7 @@ export function HostStatusPicker({
           <button
             type="button"
             title="Change status"
+            aria-label={`${label} status: ${formatStatusLabel(display)}`}
             className={cn(
               "group inline-flex items-center gap-1 rounded-md outline-none",
               "focus-visible:ring-2 focus-visible:ring-brass/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
@@ -123,7 +136,7 @@ export function HostStatusPicker({
         </DropdownMenuContent>
       </DropdownMenu>
       {error && (
-        <span className="text-[10px] text-destructive max-w-[8rem] truncate">
+        <span role="alert" className="text-xs text-destructive">
           {error}
         </span>
       )}

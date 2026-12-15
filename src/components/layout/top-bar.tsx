@@ -1,7 +1,9 @@
 "use client";
 
+import { SessionMonitor } from "@/components/auth/session-monitor";
+import { signOut } from "@/components/auth/client";
 import Link from "next/link";
-import { Shield, ChevronDown, FolderKanban } from "lucide-react";
+import { Shield, ChevronDown, FolderKanban, UserRound, Settings, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
@@ -31,7 +33,8 @@ export function TopBar({
 }: TopBarProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-fort-950/90 backdrop-blur-md">
-      <div className="flex h-14 items-center gap-4 px-4 lg:px-6">
+      <SessionMonitor />
+      <div className="flex h-14 items-center gap-1 sm:gap-4 px-4 lg:px-6">
         <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
           <div className="flex h-8 w-8 items-center justify-center rounded-md border border-brass/30 bg-brass/10 text-brass transition-all group-hover:border-brass/50 group-hover:shadow-brass-sm">
             <Shield className="h-4 w-4" strokeWidth={1.75} />
@@ -48,7 +51,7 @@ export function TopBar({
             <Button
               variant="ghost"
               size="sm"
-              className="gap-1.5 text-muted-foreground hover:text-foreground max-w-[240px]"
+              className="min-w-0 gap-1.5 text-muted-foreground hover:text-foreground max-w-[240px]"
             >
               <FolderKanban className="h-3.5 w-3.5 shrink-0 text-brass/80" />
               <span className="truncate">
@@ -94,10 +97,24 @@ export function TopBar({
 
         <div className="flex-1" />
 
-        <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono">
-          <span className="hidden sm:inline h-1.5 w-1.5 rounded-full bg-emerald-500/80 shadow-[0_0_6px_rgba(16,185,129,0.5)]" />
-          <span className="hidden sm:inline">local</span>
-        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="sm" aria-label="Account menu" className="shrink-0">
+              <UserRound className="text-brass" />
+              <span className="hidden sm:inline">castrum</span>
+              <ChevronDown className="opacity-60" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem asChild>
+              <Link href="/account" className="cursor-pointer"><Settings />Account settings</Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="cursor-pointer" onSelect={() => void signOut()}>
+              <LogOut /> Sign out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   );

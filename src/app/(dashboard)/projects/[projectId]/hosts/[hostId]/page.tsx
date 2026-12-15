@@ -5,22 +5,18 @@ import {
   Bug,
   Network,
   Server,
-  KeyRound,
-  FileImage,
 } from "lucide-react";
+import { HostServices, LinkedFindings } from "@/components/hosts/host-detail-lists";
 import { getHost } from "@/lib/actions/hosts";
 import { EditHostDialog } from "@/components/hosts/edit-host-dialog";
 import { DeleteHostButton } from "@/components/hosts/delete-host-button";
 import { AddServiceDialog } from "@/components/hosts/add-service-dialog";
-import { DeleteServiceButton } from "@/components/hosts/delete-service-button";
 import { HostStatusPicker } from "@/components/hosts/host-status-picker";
 import { CreateFindingDialog } from "@/components/findings/create-finding-dialog";
-import { FindingStatusPicker } from "@/components/findings/finding-status-picker";
-import { FindingSeverityPicker } from "@/components/findings/finding-severity-picker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatStatusLabel } from "@/lib/host-meta";
+import { AnalystNotes } from "@/components/analyst-notes";
+import { Card, CardContent } from "@/components/ui/card";
 import { formatDate, formatRelative } from "@/lib/utils";
 import { getProjectHostsForPicker } from "@/lib/actions/findings";
 
@@ -107,27 +103,17 @@ export default async function HostDetailPage({ params }: Props) {
       </div>
 
       {/* Stats strip */}
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3">
         {[
           {
             label: "Services",
-            value: host._count.services,
+            value: host.services.length,
             icon: Network,
           },
           {
             label: "Findings",
-            value: host._count.findings,
+            value: host.findings.length,
             icon: Bug,
-          },
-          {
-            label: "Evidence",
-            value: host._count.evidence,
-            icon: FileImage,
-          },
-          {
-            label: "Credentials",
-            value: host._count.credentials,
-            icon: KeyRound,
           },
         ].map((stat) => (
           <Card key={stat.label} className="bg-card/60">
@@ -145,20 +131,6 @@ export default async function HostDetailPage({ params }: Props) {
           </Card>
         ))}
       </div>
-
-      {/* Notes */}
-      {host.notes && (
-        <Card className="bg-card/60">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Notes
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm whitespace-pre-wrap">{host.notes}</p>
-          </CardContent>
-        </Card>
-      )}
 
       {/* Services */}
       <section className="space-y-3">
@@ -184,71 +156,7 @@ export default async function HostDetailPage({ params }: Props) {
             <AddServiceDialog projectId={projectId} hostId={host.id} />
           </div>
         ) : (
-          <div className="rounded-lg border border-border bg-card/60 overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border/80 bg-secondary/40 text-left text-xs font-mono uppercase tracking-wider text-muted-foreground">
-                    <th className="px-4 py-2.5 font-medium">Port</th>
-                    <th className="px-4 py-2.5 font-medium">Service</th>
-                    <th className="px-4 py-2.5 font-medium hidden sm:table-cell">
-                      Product
-                    </th>
-                    <th className="px-4 py-2.5 font-medium">Status</th>
-                    <th className="px-4 py-2.5 font-medium hidden md:table-cell">
-                      Notes
-                    </th>
-                    <th className="px-4 py-2.5 font-medium w-12" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {host.services.map((svc) => (
-                    <tr
-                      key={svc.id}
-                      className="border-b border-border/50 last:border-0 hover:bg-secondary/20"
-                    >
-                      <td className="px-4 py-2.5 font-mono tabular-nums">
-                        <span className="text-foreground">{svc.port}</span>
-                        <span className="text-muted-foreground">
-                          /{svc.protocol}
-                        </span>
-                      </td>
-                      <td className="px-4 py-2.5">
-                        {svc.serviceName || (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-2.5 hidden sm:table-cell text-muted-foreground">
-                        {[svc.product, svc.version].filter(Boolean).join(" ") ||
-                          "—"}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <Badge variant="secondary" className="font-normal capitalize">
-                          {formatStatusLabel(svc.status)}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-2.5 hidden md:table-cell text-muted-foreground max-w-[12rem] truncate">
-                        {svc.notes ||
-                          (svc.banner ? (
-                            <span className="font-mono text-xs">{svc.banner}</span>
-                          ) : (
-                            "—"
-                          ))}
-                      </td>
-                      <td className="px-2 py-2.5">
-                        <DeleteServiceButton
-                          projectId={projectId}
-                          hostId={host.id}
-                          serviceId={svc.id}
-                          label={`${svc.port}/${svc.protocol}`}
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <HostServices projectId={projectId} hostId={host.id} ip={host.ip} services={host.services} />
         )}
       </section>
 
@@ -292,40 +200,11 @@ export default async function HostDetailPage({ params }: Props) {
             />
           </div>
         ) : (
-          <ul className="rounded-lg border border-border bg-card/60 divide-y divide-border/60">
-            {host.findings.map(({ finding, status }) => (
-              <li
-                key={finding.id}
-                className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <Link
-                    href={`/projects/${projectId}/findings/${finding.id}?host=${host.id}#review`}
-                    className="text-sm font-medium truncate hover:text-brass transition-colors block"
-                  >
-                    {finding.title}
-                  </Link>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <FindingSeverityPicker
-                    projectId={projectId}
-                    findingId={finding.id}
-                    severity={finding.severity}
-                    size="sm"
-                  />
-                  <FindingStatusPicker
-                    projectId={projectId}
-                    findingId={finding.id}
-                    hostId={host.id}
-                    status={status}
-                    size="sm"
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
+          <LinkedFindings projectId={projectId} hostId={host.id} findings={host.findings} />
         )}
       </section>
+
+      <AnalystNotes scope="Host" projectId={projectId} hostId={host.id} context={label} notes={host.notes} />
     </div>
   );
 }

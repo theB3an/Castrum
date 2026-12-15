@@ -27,8 +27,7 @@ export function SeverityMultiFilter({
   selected: Set<string>;
   onChange: (next: Set<string>) => void;
 }) {
-  const allSelected =
-    selected.size === 0 || selected.size === FINDING_SEVERITIES.length;
+  const allSelected = selected.size === 0;
 
   const label = allSelected
     ? "All severities"
@@ -36,26 +35,12 @@ export function SeverityMultiFilter({
       ? formatFindingLabel([...selected][0])
       : `${selected.size} severities`;
 
-  function isChecked(sev: string): boolean {
-    return selected.size === 0 || selected.has(sev);
-  }
-
   function toggle(sev: string) {
-    // Start from full set when currently "all"
-    const base =
-      selected.size === 0
-        ? new Set<string>(FINDING_SEVERITIES)
-        : new Set(selected);
+    const next = new Set(selected);
+    if (next.has(sev)) next.delete(sev);
+    else next.add(sev);
 
-    if (base.has(sev)) base.delete(sev);
-    else base.add(sev);
-
-    // Full set collapses back to empty (= all)
-    if (base.size === FINDING_SEVERITIES.length) {
-      onChange(new Set());
-      return;
-    }
-    onChange(base);
+    onChange(next.size === FINDING_SEVERITIES.length ? new Set() : next);
   }
 
   return (
@@ -76,7 +61,7 @@ export function SeverityMultiFilter({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-[11.5rem]">
         <DropdownMenuLabel className="text-xs font-mono uppercase tracking-wider text-muted-foreground font-normal">
-          Severity (multi)
+          Select severities
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuCheckboxItem
@@ -92,7 +77,7 @@ export function SeverityMultiFilter({
           return (
             <DropdownMenuCheckboxItem
               key={sev}
-              checked={isChecked(sev)}
+              checked={selected.has(sev)}
               onCheckedChange={() => toggle(sev)}
               onSelect={(e) => e.preventDefault()}
               className="capitalize"

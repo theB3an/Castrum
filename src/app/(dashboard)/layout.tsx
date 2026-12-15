@@ -1,3 +1,4 @@
+import { requireSession } from "@/lib/auth/server";
 import { headers } from "next/headers";
 import { TopBar } from "@/components/layout/top-bar";
 import { getProjects, getProject } from "@/lib/actions/projects";
@@ -9,6 +10,7 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  await requireSession();
   const projects = await getProjects();
   const projectSummaries = projects.map((p) => ({
     id: p.id,

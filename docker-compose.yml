@@ -24,6 +24,8 @@ services:
     ports:
       - "${APP_BIND_IP:-127.0.0.1}:3000:3000"
     environment:
+      AUTH_IDLE_TIMEOUT_MINUTES: ${AUTH_IDLE_TIMEOUT_MINUTES:-30}
+      AUTH_SESSION_LIFETIME_HOURS: ${AUTH_SESSION_LIFETIME_HOURS:-24}
       IMPORT_PATH: /data/imports
       IMPORT_MAX_MB: ${IMPORT_MAX_MB:-1024}
       DATABASE_URL: &database_url postgresql://${POSTGRES_USER:-castrum}:${POSTGRES_PASSWORD:-castrum}@db:5432/${POSTGRES_DB:-castrum}?schema=public
@@ -37,7 +39,7 @@ services:
         condition: service_healthy
 
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/projects').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 30s
       start_period: 10s
       timeout: 5s

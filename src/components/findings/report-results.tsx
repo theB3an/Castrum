@@ -126,7 +126,10 @@ export function ReportResults({ projectId, results }: { projectId: string; resul
   if (!results.length) return null;
   return (
     <section className="space-y-2">
-      <h3 className="text-sm font-medium">Latest report results · {results.length}</h3>
+      <h3 className="text-sm font-medium">Scan results for this host · {results.length}</h3>
+      <p className="text-xs text-muted-foreground">
+        View the latest imported output for this finding. A service can have more than one result.
+      </p>
       {results.map((r, i) => (
         <div key={r.id} className="rounded border border-border px-3">
           <button type="button" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? "" : r.id)}

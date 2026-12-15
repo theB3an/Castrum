@@ -1,9 +1,12 @@
+import { checkApiAccess } from "@/lib/auth/server";
 import { prisma } from "@/lib/prisma";
 import type { NessusMetadata } from "@prisma/client";
 
 type Context = { params: Promise<{ projectId: string; resultId: string }> };
 
 export async function GET(request: Request, { params }: Context) {
+  const denied = await checkApiAccess(request);
+  if (denied) return denied;
   const { projectId, resultId } = await params;
   const mode = new URL(request.url).searchParams.get("mode") ?? "preview";
   const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };

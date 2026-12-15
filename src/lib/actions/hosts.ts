@@ -1,5 +1,6 @@
 "use server";
 
+import { requireMutation, requireSession } from "@/lib/auth/server";
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -76,6 +77,7 @@ function uniqueServiceError(e: unknown): string | null {
 }
 
 export async function getHosts(projectId: string) {
+  await requireSession();
   return prisma.host.findMany({
     where: { projectId },
     orderBy: [{ ip: "asc" }],
@@ -101,6 +103,7 @@ export async function getHosts(projectId: string) {
 }
 
 export async function getHost(projectId: string, hostId: string) {
+  await requireSession();
   return prisma.host.findFirst({
     where: { id: hostId, projectId },
     include: {
@@ -119,14 +122,6 @@ export async function getHost(projectId: string, hostId: string) {
           },
         },
       },
-      _count: {
-        select: {
-          services: true,
-          findings: true,
-          evidence: true,
-          credentials: true,
-        },
-      },
     },
   });
 }
@@ -136,6 +131,7 @@ export async function createHost(
   _prev: HostActionState,
   formData: FormData
 ): Promise<HostActionState> {
+  await requireMutation();
   const project = await prisma.project.findUnique({ where: { id: projectId } });
   if (!project) {
     return { error: "Project not found" };
@@ -229,6 +225,7 @@ export async function updateHost(
   _prev: HostActionState,
   formData: FormData
 ): Promise<HostActionState> {
+  await requireMutation();
   const existing = await prisma.host.findFirst({
     where: { id: hostId, projectId },
   });
@@ -283,6 +280,7 @@ export async function deleteHost(
   projectId: string,
   hostId: string
 ): Promise<HostActionState> {
+  await requireMutation();
   try {
     const result = await prisma.host.deleteMany({
       where: { id: hostId, projectId },
@@ -302,6 +300,7 @@ export async function deleteHosts(
   projectId: string,
   hostIds: string[]
 ): Promise<HostActionState & { deleted?: number }> {
+  await requireMutation();
   const ids = Array.from(new Set(hostIds.filter(Boolean)));
   if (ids.length === 0) {
     return { error: "No hosts selected" };
@@ -328,6 +327,7 @@ export async function updateHostStatus(
   hostId: string,
   status: string
 ): Promise<HostActionState> {
+  await requireMutation();
   const next = status.trim();
   if (!next || next.length > 64) {
     return { error: "Invalid status" };
@@ -355,6 +355,7 @@ export async function createService(
   _prev: HostActionState,
   formData: FormData
 ): Promise<HostActionState> {
+  await requireMutation();
   const host = await prisma.host.findFirst({
     where: { id: hostId, projectId },
   });
@@ -415,6 +416,7 @@ export async function updateService(
   _prev: HostActionState,
   formData: FormData
 ): Promise<HostActionState> {
+  await requireMutation();
   const service = await prisma.service.findFirst({
     where: {
       id: serviceId,
@@ -477,6 +479,7 @@ export async function deleteService(
   hostId: string,
   serviceId: string
 ): Promise<HostActionState> {
+  await requireMutation();
   try {
     const result = await prisma.service.deleteMany({
       where: {
@@ -493,5 +496,32 @@ export async function deleteService(
   } catch (e) {
     console.error("deleteService failed:", e);
     return { error: "Failed to delete service" };
+  }
+}
+
+// Keep note edits independent of the host and service detail forms.
+export async function updateAssetNotes(
+  projectId: string, hostId: string, serviceId: string | null, notes: string
+): Promise<HostActionState> {
+  await requireMutation();
+  const id = z.string().min(1);
+  const parsed = z.object({
+    projectId: id, hostId: id, serviceId: id.nullable(), notes: z.string().trim().max(10000),
+  }).safeParse({ projectId, hostId, serviceId, notes });
+  if (!parsed.success) return { error: "Invalid note or target." };
+
+  const data = { notes: parsed.data.notes || null };
+  try {
+    const result = serviceId
+      ? await prisma.service.updateMany({
+          where: { id: serviceId, hostId, host: { projectId } }, data,
+        })
+      : await prisma.host.updateMany({ where: { id: hostId, projectId }, data });
+    if (!result.count) return { error: "This record no longer exists." };
+    revalidatePath(`/projects/${projectId}/hosts/${hostId}`);
+    if (serviceId) revalidatePath(`/projects/${projectId}/services`);
+    return { success: true };
+  } catch {
+    return { error: "Could not save notes. Please try again." };
   }
 }

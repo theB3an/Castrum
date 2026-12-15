@@ -39,6 +39,8 @@ else
   "$prisma_cli" db push --schema=prisma/schema.prisma
 fi
 
+castrum init
+
 echo "→ Ensuring evidence directory..."
 mkdir -p "${EVIDENCE_PATH:-/data/evidence}"
 

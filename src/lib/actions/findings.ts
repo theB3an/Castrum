@@ -1,5 +1,6 @@
 "use server";
 
+import { requireMutation, requireSession } from "@/lib/auth/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { parseTags } from "@/lib/host-meta";
@@ -79,6 +80,7 @@ async function assertProjectHosts(projectId: string, hostIds: string[]) {
 const hostSummary = { id: true, ip: true, hostname: true } as const;
 
 export async function getFindings(projectId: string) {
+  await requireSession();
   return prisma.finding.findMany({
     where: { projectId },
     orderBy: { updatedAt: "desc" },
@@ -91,6 +93,7 @@ export async function getFindings(projectId: string) {
 }
 
 export async function getFinding(projectId: string, findingId: string) {
+  await requireSession();
   return prisma.finding.findFirst({
     where: { id: findingId, projectId },
     include: {
@@ -114,6 +117,7 @@ export async function getFinding(projectId: string, findingId: string) {
 
 // Output and source metadata are fetched separately when a result is opened.
 export async function getOccurrence(projectId: string, findingId: string, hostId: string) {
+  await requireSession();
   return prisma.findingOccurrence.findFirst({
     where: { findingId, hostId, finding: { projectId }, host: { projectId } },
     select: {
@@ -131,6 +135,7 @@ export async function getOccurrence(projectId: string, findingId: string, hostId
 
 /** Lightweight host list for link pickers */
 export async function getProjectHostsForPicker(projectId: string) {
+  await requireSession();
   return prisma.host.findMany({
     where: { projectId },
     orderBy: { ip: "asc" },
@@ -149,6 +154,7 @@ export async function createFinding(
   _prev: FindingActionState,
   formData: FormData
 ): Promise<FindingActionState> {
+  await requireMutation();
   const project = await prisma.project.findUnique({ where: { id: projectId } });
   if (!project) return { error: "Project not found" };
 
@@ -209,6 +215,7 @@ export async function updateFinding(
   _prev: FindingActionState,
   formData: FormData
 ): Promise<FindingActionState> {
+  await requireMutation();
   const existing = await prisma.finding.findFirst({
     where: { id: findingId, projectId },
     include: { hosts: { select: { hostId: true } } },
@@ -283,6 +290,7 @@ export async function deleteFinding(
   projectId: string,
   findingId: string
 ): Promise<FindingActionState> {
+  await requireMutation();
   try {
     const existing = await prisma.finding.findFirst({
       where: { id: findingId, projectId },
@@ -306,6 +314,7 @@ export async function deleteFindings(
   projectId: string,
   findingIds: string[]
 ): Promise<FindingActionState & { deleted?: number }> {
+  await requireMutation();
   const ids = Array.from(new Set(findingIds.filter(Boolean)));
   if (ids.length === 0) {
     return { error: "No findings selected" };
@@ -341,6 +350,7 @@ export async function deleteFindings(
 export async function updateOccurrence(
   projectId: string, findingId: string, hostId: string, change: unknown
 ): Promise<FindingActionState> {
+  await requireMutation();
   const parsed = z.union([
     z.object({ status: z.enum(FINDING_STATUSES) }).strict(),
     z.object({ notes: z.string().trim().max(20000) }).strict(),
@@ -374,6 +384,7 @@ export async function updateFindingSeverity(
   findingId: string,
   severity: string
 ): Promise<FindingActionState> {
+  await requireMutation();
   if (
     !FINDING_SEVERITIES.includes(severity as (typeof FINDING_SEVERITIES)[number])
   ) {

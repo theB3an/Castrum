@@ -28,7 +28,7 @@ export function NmapImportPanel({ projectId, projectName }: { projectId: string;
   const [limit, setLimit] = useState(0);
   const [upload, setUpload] = useState("");
   const [offline, setOffline] = useState(false);
-  const active = useRef<XMLHttpRequest | null>(null);
+  const active = useRef<XMLHttpRequest | FileReader | null>(null);
   const pending = !!upload;
   const [error, setError] = useState<string | null>(null);
 
@@ -90,6 +90,29 @@ export function NmapImportPanel({ projectId, projectName }: { projectId: string;
     try {
       for (const file of files) {
         if (file.size > limit) throw new Error(file.name + " exceeds the per-file limit.");
+        // Some shared folders let the browser select a file but deny reads.
+        // Check one byte before opening a request that could otherwise hang.
+        setUpload(file.name + " · checking file access");
+        await new Promise<void>((resolve, reject) => {
+          const reader = new FileReader();
+          active.current = reader;
+          const timer = window.setTimeout(() => {
+            unreadable();
+            reader.abort();
+          }, 15000);
+          function unreadable() {
+            reject(new Error(
+              "Your browser couldn't read " + file.name +
+              ". Copy the file to a local folder, remove it from this list and choose the local copy."
+            ));
+          }
+          reader.onloadend = () => window.clearTimeout(timer);
+          reader.onload = () => reader.result instanceof ArrayBuffer && reader.result.byteLength === 1
+            ? resolve() : unreadable();
+          reader.onerror = unreadable;
+          reader.onabort = () => reject(new Error("Upload cancelled."));
+          reader.readAsArrayBuffer(file.slice(0, 1));
+        });
         setUpload(file.name + " · 0%");
         await new Promise<void>((resolve, reject) => {
           const xhr = new XMLHttpRequest();
@@ -97,7 +120,10 @@ export function NmapImportPanel({ projectId, projectName }: { projectId: string;
           xhr.open("POST", endpoint);
           xhr.setRequestHeader("X-Import-Name", encodeURIComponent(file.name));
           xhr.responseType = "json";
-          xhr.upload.onprogress = e => setUpload(file.name + " · " + Math.floor(e.loaded * 100 / file.size) + "%");
+          xhr.upload.onprogress = e => {
+            window.dispatchEvent(new Event("castrum:upload"));
+            setUpload(file.name + " · " + Math.floor(e.loaded * 100 / file.size) + "%");
+          };
           xhr.onload = () => xhr.status === 202 ? resolve() :
             reject(new Error(xhr.response?.error || "Upload failed (HTTP " + xhr.status + ")."));
           xhr.onerror = () => reject(new Error("Upload interrupted. Please try again."));
@@ -234,7 +260,7 @@ export function NmapImportPanel({ projectId, projectName }: { projectId: string;
       )}
 
       {error && (
-        <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive flex items-start gap-2">
+        <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive flex items-start gap-2">
           <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
           <span>{error}</span>
         </div>

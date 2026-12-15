@@ -1,3 +1,4 @@
+import { checkApiAccess } from "@/lib/auth/server";
 import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
 import { mkdir, rm, access } from "node:fs/promises";
@@ -8,7 +9,9 @@ import { directory, filePath, maxBytes, retention } from "@/lib/imports/storage"
 type Context = { params: Promise<{ projectId: string }> };
 const error = (message: string, status = 400) => Response.json({ error: message }, { status });
 
-export async function GET(_: Request, { params }: Context) {
+export async function GET(request: Request, { params }: Context) {
+  const denied = await checkApiAccess(request);
+  if (denied) return denied;
   const { projectId } = await params;
   const jobs = await prisma.importJob.findMany({
     where: { projectId },
@@ -23,6 +26,8 @@ export async function GET(_: Request, { params }: Context) {
 
 // One raw request per file. Require a custom header to prevent cross-site form posts.
 export async function POST(request: Request, { params }: Context) {
+  const denied = await checkApiAccess(request);
+  if (denied) return denied;
   const { projectId } = await params;
   const name = request.headers.get("x-import-name");
   if (!name || !request.body) return error("Select a file.");
@@ -74,6 +79,8 @@ export async function POST(request: Request, { params }: Context) {
 }
 
 export async function PATCH(request: Request, { params }: Context) {
+  const denied = await checkApiAccess(request);
+  if (denied) return denied;
   const { projectId } = await params;
   const { id, action } = await request.json().catch(() => ({})) ?? {};
   if (typeof id !== "string" || !["cancel", "retry"].includes(action)) return error("Invalid action.");

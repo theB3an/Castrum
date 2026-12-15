@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-/** Pass pathname to server components so the top bar can show project context. */
+/** Provide navigation context only. Data access and API handlers enforce auth. */
 export function middleware(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-pathname", request.nextUrl.pathname);
+  // Preserve the selected host when returning to a finding after login.
+  const host = request.nextUrl.searchParams.get("host");
+  requestHeaders.set("x-return-path", request.nextUrl.pathname +
+    (host ? `?host=${encodeURIComponent(host)}` : ""));
 
   return NextResponse.next({
     request: {

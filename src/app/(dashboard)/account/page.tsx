@@ -1,0 +1,34 @@
+import { CredentialsForm, SignOutAll } from "@/components/auth/credentials";
+import { Card } from "@/components/ui/card";
+import { requireSession } from "@/lib/auth/server";
+
+export const metadata = { title: "Account settings" };
+
+export default async function AccountPage() {
+  const { lastLogin } = await requireSession();
+  return (
+    <div className="mx-auto max-w-lg space-y-6 px-4 py-8">
+      <div>
+        <p className="mb-1 font-mono text-xs uppercase tracking-widest text-brass">castrum</p>
+        <h1 className="text-2xl font-semibold tracking-tight">Account settings</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {lastLogin ? "Previous sign-in · " + new Date(lastLogin).toUTCString() : "First sign-in"}
+        </p>
+      </div>
+      <Card className="space-y-5 p-6">
+        <div className="space-y-1">
+          <h2 className="font-semibold">Password</h2>
+          <p className="text-sm text-muted-foreground">Changing your password signs out all other sessions.</p>
+        </div>
+        <CredentialsForm mode="account" />
+      </Card>
+      <Card className="space-y-4 p-6">
+        <div className="space-y-1">
+          <h2 className="font-semibold">Sessions</h2>
+          <p className="text-sm text-muted-foreground">Sign out everywhere, including this browser.</p>
+        </div>
+        <SignOutAll />
+      </Card>
+    </div>
+  );
+}

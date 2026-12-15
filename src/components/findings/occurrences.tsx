@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { AnalystNotes } from "@/components/analyst-notes";
 import { ReportResults } from "./report-results";
 import { FindingStatusPicker } from "./finding-status-picker";
-import { updateOccurrence, type getFinding, type getOccurrence } from "@/lib/actions/findings";
+import { type getFinding, type getOccurrence } from "@/lib/actions/findings";
 import { formatFindingLabel, statusCounts, statusStyle } from "@/lib/finding-meta";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -25,33 +25,6 @@ function serviceLabels(row: Rows[number]) {
   return row.services.map(({ service: s }) =>
     [s.port + "/" + s.protocol, s.serviceName].filter(Boolean).join(" ")
   ).join(", ");
-}
-
-function ReviewNotes({ projectId, findingId, hostId, initial }: {
-  projectId: string; findingId: string; hostId: string; initial: string;
-}) {
-  const [notes, setNotes] = useState(initial);
-  const [pending, start] = useTransition();
-  const [message, setMessage] = useState("");
-  return (
-    <form className="space-y-2" onSubmit={e => {
-      e.preventDefault();
-      start(async () => {
-        try {
-          const result = await updateOccurrence(projectId, findingId, hostId, { notes });
-          setMessage(result.success ? "Saved" : result.error || "Save failed");
-        } catch { setMessage("Save failed. Please retry."); }
-      });
-    }}>
-      <label className="text-sm font-medium" htmlFor="review-notes">Host notes</label>
-      <Textarea id="review-notes" value={notes} maxLength={20000} disabled={pending}
-        onChange={e => { setNotes(e.target.value); setMessage(""); }} />
-      <div className="flex gap-3 items-center">
-        <Button size="sm" disabled={pending}>{pending ? "Saving…" : "Save notes"}</Button>
-        <span role="status" className="text-xs">{message}</span>
-      </div>
-    </form>
-  );
 }
 
 export function Occurrences({ projectId, findingId, rows, selected, review }: Props) {
@@ -87,7 +60,8 @@ export function Occurrences({ projectId, findingId, rows, selected, review }: Pr
         </div>
       </div>
       {current && review && (
-        <article id="review" className="scroll-mt-24 rounded-lg border border-brass/40 bg-card p-4 space-y-4">
+        <article key={`${findingId}:${current.host.id}`} id="review"
+          className="scroll-mt-24 rounded-lg border border-brass/40 bg-card p-4 space-y-4">
           <div className="flex flex-wrap items-center gap-3">
             <Link className="font-mono text-brass hover:underline" href={`/projects/${projectId}/hosts/${current.host.id}`}>
               {current.host.ip} {current.host.hostname}
@@ -103,9 +77,9 @@ export function Occurrences({ projectId, findingId, rows, selected, review }: Pr
               {current.statusChangedAt && " · Status changed " + formatDate(current.statusChangedAt)}
             </p>
           </div>
-          <ReportResults key={current.host.id} projectId={projectId} results={review.results} />
-          <ReviewNotes key={current.host.id} projectId={projectId} findingId={findingId}
-            hostId={current.host.id} initial={review.notes ?? ""} />
+          <ReportResults projectId={projectId} results={review.results} />
+          <AnalystNotes scope="Occurrence" projectId={projectId} findingId={findingId}
+            hostId={current.host.id} notes={review.notes} context={`This finding on ${current.host.ip}`} />
         </article>
       )}
       <Input aria-label="Search occurrences" placeholder="Search IP, hostname or service" value={search}

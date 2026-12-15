@@ -1,5 +1,6 @@
 "use server";
 
+import { requireMutation, requireSession } from "@/lib/auth/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
@@ -20,6 +21,7 @@ export async function createProject(
   _prev: ProjectActionState,
   formData: FormData
 ): Promise<ProjectActionState> {
+  await requireMutation();
   const raw = {
     name: formData.get("name") as string,
     description: (formData.get("description") as string) || null,
@@ -55,6 +57,7 @@ export async function updateProject(
   _prev: ProjectActionState,
   formData: FormData
 ): Promise<ProjectActionState> {
+  await requireMutation();
   const raw = {
     name: formData.get("name") as string,
     description: (formData.get("description") as string) || null,
@@ -88,6 +91,7 @@ export async function updateProject(
 }
 
 export async function getProjects() {
+  await requireSession();
   return prisma.project.findMany({
     orderBy: { updatedAt: "desc" },
     include: {
@@ -102,6 +106,7 @@ export async function getProjects() {
 }
 
 export async function getProject(id: string) {
+  await requireSession();
   return prisma.project.findUnique({
     where: { id },
     include: {
