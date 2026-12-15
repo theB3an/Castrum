@@ -13,7 +13,7 @@
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
-    "build:auth": "esbuild src/auth-cli.ts --bundle --platform=node --packages=external --outfile=build/auth-cli.cjs",
+    "build:auth": "esbuild src/auth-cli.ts --bundle --platform=node --external:@prisma/client --external:@prisma/adapter-pg --outfile=build/auth-cli.cjs",
     "build:worker": "esbuild src/worker.ts --bundle --platform=node --external:@prisma/client --external:@prisma/adapter-pg --outfile=build/worker.cjs",
     "worker": "npm run build:worker && node build/worker.cjs"
   },

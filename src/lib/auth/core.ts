@@ -133,7 +133,7 @@ export async function lookup(token: string) {
     where: active(token),
     include: { user: { select: { temporaryExpiresAt: true } } },
   });
-  return row ? info(token, row, row.user.temporaryExpiresAt !== null) : null;
+  return row ? { ...info(token, row, row.user.temporaryExpiresAt !== null), userId: row.userId } : null;
 }
 
 export async function touch(token: string) {

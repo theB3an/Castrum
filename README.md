@@ -100,8 +100,15 @@ X-Forwarded-Proto with the actual scheme and keep bearer tokens out of logs.
 Plain HTTP is intended only for loopback. A mismatched Host, scheme or supplied
 Origin is rejected. An invalid configuration leaves the endpoint disabled.
 
-After changing the initial administrator password, create a separate agent
-for each integration. Copy the project ID from `/projects/<id>` in the web UI.
+After changing the initial administrator password, open **Account settings → Manage agents**
+or choose **Agents** in the account menu. Select **New agent**, give it a unique
+name and choose its projects. Select **Generate token**, choose a lifetime
+and copy the secret before closing the dialog. Use a separate agent for each
+integration. The page shows the endpoint, assigned projects, token IDs,
+expiration and last use in UTC. Refresh to see updated usage. You can edit
+projects, suspend access or revoke individual tokens here even when MCP is off.
+
+The CLI manages the same agents. Copy the project ID from `/projects/<id>` in the web UI.
 Replace PROJECT_ID below. The second command issues a token valid for 30 days.
 
 ```bash

@@ -6,17 +6,25 @@ function digest(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
-export async function issueToken(agentId: string, days: number) {
+export async function issueToken(ownerId: string, agentId: string, days: number) {
   if (!Number.isInteger(days) || days < 1 || days > 365) {
-    throw new Error("Token lifetime must be 1–365 days.");
+    return { error: "Token lifetime must be 1–365 days." };
   }
-  const token = "cas_" + randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + days * 86400000);
-  const { id } = await prisma.agentToken.create({
-    data: { agentId, tokenHash: digest(token), expiresAt },
-    select: { id: true },
+  return prisma.$transaction(async tx => {
+    // Serialize issuance with password recovery, which revokes all existing tokens.
+    const owners = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "User" WHERE id = ${ownerId} AND "temporaryExpiresAt" IS NULL FOR UPDATE
+    `;
+    const agent = await tx.agent.findUnique({ where: { id: agentId, ownerId, enabled: true } });
+    if (!owners.length || !agent) return { error: "Enable the agent and finish password setup first." };
+    const token = "cas_" + randomBytes(32).toString("base64url");
+    const expiresAt = new Date(Date.now() + days * 86400000);
+    const { id } = await tx.agentToken.create({
+      data: { agentId, tokenHash: digest(token), expiresAt },
+      select: { id: true },
+    });
+    return { issued: { id, token, expiresAt } };
   });
-  return { id, token, expiresAt };
 }
 
 export async function authenticateAgent(header: string | null): Promise<ProjectAccess | null> {

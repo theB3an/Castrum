@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CredentialsForm, SignOutAll } from "@/components/auth/credentials";
 import { Card } from "@/components/ui/card";
 import { requireSession } from "@/lib/auth/server";
@@ -15,6 +16,10 @@ export default async function AccountPage() {
           {lastLogin ? "Previous sign-in · " + new Date(lastLogin).toUTCString() : "First sign-in"}
         </p>
       </div>
+      <Link href="/account/agents" className="block rounded-lg border border-border p-5 hover:border-brass/50">
+        <span className="font-semibold text-brass">Manage agents →</span>
+        <p className="mt-1 text-sm text-muted-foreground">Control MCP project access and API tokens.</p>
+      </Link>
       <Card className="space-y-5 p-6">
         <div className="space-y-1">
           <h2 className="font-semibold">Password</h2>

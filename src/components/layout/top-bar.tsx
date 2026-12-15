@@ -3,7 +3,7 @@
 import { SessionMonitor } from "@/components/auth/session-monitor";
 import { signOut } from "@/components/auth/client";
 import Link from "next/link";
-import { Shield, ChevronDown, FolderKanban, UserRound, Settings, LogOut } from "lucide-react";
+import { Shield, ChevronDown, FolderKanban, UserRound, Bot, Settings, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
@@ -108,6 +108,9 @@ export function TopBar({
           <DropdownMenuContent align="end" className="w-48">
             <DropdownMenuItem asChild>
               <Link href="/account" className="cursor-pointer"><Settings />Account settings</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/account/agents" className="cursor-pointer"><Bot />Agents</Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="cursor-pointer" onSelect={() => void signOut()}>
