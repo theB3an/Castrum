@@ -5,3 +5,7 @@ Keep a future optional MCP server in mind when adding features or changing exist
 Preserve authentication and project access checks when extracting shared logic. Make project scope explicit so future agent access can distinguish reads from writes and attribute changes to the caller.
 
 Apply this incrementally as relevant code changes. Avoid unrelated refactors or adding MCP dependencies solely for future use.
+
+## Tests
+
+Keep all test files, fixtures, and test runners in `.local-private/tests/`. Never stage or publish them.

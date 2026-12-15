@@ -4,7 +4,6 @@
   "license": "MIT",
   "private": true,
   "scripts": {
-    "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "dev": "next dev",
     "build": "prisma generate && npm run lint && next build",
     "start": "next start",
