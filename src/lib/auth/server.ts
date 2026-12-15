@@ -2,6 +2,8 @@ import "server-only";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import type { WorkspaceWrite } from "../services/workspace-write";
+import { prisma } from "../prisma";
 import { lookup } from "./core";
 
 export const COOKIE = "castrum_session";
@@ -52,4 +54,9 @@ export async function checkApiAccess(request: Request) {
     return Response.json({ error: "Invalid request origin." }, { status: 403 });
   }
   return null;
+}
+
+export async function requireWorkspaceWrite(): Promise<WorkspaceWrite> {
+  await requireMutation();
+  return { kind: "workspace-write", db: prisma };
 }
