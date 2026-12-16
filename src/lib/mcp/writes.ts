@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "../prisma";
 import { FINDING_SEVERITIES, FINDING_STATUSES } from "../finding-meta";
 import { HOST_STATUSES } from "../host-meta";
@@ -46,19 +47,24 @@ export const writeInputs = {
 export type WriteTool = keyof typeof writeInputs;
 type Input = { projectId: string; [key: string]: unknown };
 
+export async function canAgentWrite(db: Pick<Prisma.TransactionClient, "agent" | "agentToken">,
+  access: AgentAccess, projectId: string) {
+  if (!access.canWrite || access.kind !== "projects" || !access.projectIds.has(projectId)) return false;
+  const agent = await db.agent.findFirst({ where: { id: access.agentId, enabled: true, canWrite: true,
+    grants: { some: { projectId } }, owner: { temporaryExpiresAt: null } }, select: { id: true } });
+  if (!agent) return false;
+  const token = await db.agentToken.findFirst({ where: { id: access.tokenId, agentId: agent.id,
+    revokedAt: null, expiresAt: { gt: new Date() } }, select: { id: true } });
+  return !!token;
+}
+
 export async function executeWrite(access: AgentAccess, action: WriteTool, input: Input) {
   if (!access.canWrite || access.kind !== "projects" || !access.projectIds.has(input.projectId)) {
     return { error: "Write access denied." };
   }
   try {
     return await prisma.$transaction(async tx => {
-      const agent = await tx.agent.findFirst({ where: { id: access.agentId, enabled: true, canWrite: true,
-        grants: { some: { projectId: input.projectId } }, owner: { temporaryExpiresAt: null } },
-        select: { id: true } });
-      if (!agent) return { error: "Write access denied." };
-      const token = await tx.agentToken.findFirst({ where: { id: access.tokenId, agentId: agent.id,
-        revokedAt: null, expiresAt: { gt: new Date() } }, select: { id: true } });
-      if (!token) return { error: "Write access denied." };
+      if (!await canAgentWrite(tx, access, input.projectId)) return { error: "Write access denied." };
       let targetId = "";
       let result: Record<string, unknown> = {};
       let fields: string[] = [];

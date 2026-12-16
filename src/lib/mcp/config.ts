@@ -8,3 +8,10 @@ export function mcpOrigin(): URL | null {
   const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
   return url.protocol === "https:" || (loopback && url.protocol === "http:") ? url : null;
 }
+
+export function matchesMcpOrigin(request: Request, expected: URL) {
+  const origin = request.headers.get("origin");
+  const protocol = request.headers.get("x-forwarded-proto") ?? new URL(request.url).protocol.slice(0, -1);
+  return request.headers.get("host") === expected.host && protocol + ":" === expected.protocol &&
+    (origin === null || origin === expected.origin);
+}

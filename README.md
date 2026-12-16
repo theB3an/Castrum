@@ -78,7 +78,7 @@ By default, a warning appears two minutes before the 30-minute idle timeout.
 You can extend the session up to its 24-hour lifetime. Queued imports keep
 running after sign-out and automatic status updates don't extend a session.
 
-## Optional read-only MCP
+## Optional MCP
 
 Castrum serves stateless Streamable HTTP at `/mcp` on the web app's port.
 It is disabled by default. The client must support a custom Bearer header.
@@ -232,6 +232,26 @@ existing text. `get_host_details`, `get_service_details` and
 change credentials. Writes are limited to assigned projects and recorded in
 an audit log with the names of the fields changed. Duplicate service ports or finding occurrences return an error.
 
+Write-enabled agents can also queue nmap XML, nmap greppable or Nessus reports.
+Use `import_scan` with a filename and full UTF-8 file content for reports up to
+256 KiB. It returns a job ID. For larger files, call `get_import_upload` to get
+the upload URL and size limit, then send the raw file bytes to that URL using
+the same bearer token as `/mcp`. For example:
+
+```bash
+curl --fail-with-body -X POST \
+  -H "Authorization: Bearer $CASTRUM_AGENT_TOKEN" \
+  -H "X-Import-Name: scan.xml" \
+  --data-binary @scan.xml \
+  "http://127.0.0.1:3000/api/agent-imports/PROJECT_ID"
+```
+
+The upload returns HTTP 202 and a job ID. `list_imports` shows its progress.
+Imports use the same worker and merge rules as web uploads. Agent write access
+and the project assignment are checked again when the upload finishes, and the
+queued import is recorded in the agent audit log. Clients need an HTTP upload
+capability to send files larger than the inline tool limit.
+
 ## Import reports
 
 Create a project and go to **Import**.
@@ -248,7 +268,7 @@ suit most local installations once you've changed the database password.
 | `POSTGRES_PASSWORD` | `castrum` | Set before the first start. Editing this later won't reset the password in an existing database. |
 | `POSTGRES_USER`, `POSTGRES_DB` | `castrum` | Change before the first start if you prefer a different database user or database name. |
 | `APP_BIND_IP` | `127.0.0.1` | Keep for local use or SSH forwarding. Restrict access to the proxy if using HTTPS. |
-| `MCP_ENABLED` | `false` | Set to `true` to enable the read-only MCP endpoint. |
+| `MCP_ENABLED` | `false` | Set to `true` to enable the MCP endpoint and agent uploads. |
 | `MCP_ORIGIN` | `http://127.0.0.1:3000` | Exact origin clients use, without the `/mcp` path. |
 | `AUTH_IDLE_TIMEOUT_MINUTES` | `30` | Positive whole minutes of inactivity before sign-out. |
 | `AUTH_SESSION_LIFETIME_HOURS` | `24` | Maximum session lifetime in whole hours. |

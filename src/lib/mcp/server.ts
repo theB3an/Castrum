@@ -11,6 +11,9 @@ import { readFindingSummary, readProjectProgress, readReviewSummary } from "../s
 import { prisma } from "../prisma";
 import type { AgentAccess } from "./credentials";
 import { executeWrite, writeInputs } from "./writes";
+import { queueAgentImport } from "./imports";
+import { mcpOrigin } from "./config";
+import { maxBytes } from "../imports/storage";
 import { listProjects, readProjectSummary } from "../services/project-summary";
 
 function text(value: unknown) {
@@ -184,6 +187,38 @@ export async function serveMcp(request: Request, access: AgentAccess) {
   }, ({ projectId, ...options }) => report(() => readImportPage(prisma, access, projectId, options)));
 
   if (access.canWrite) {
+    server.registerTool("import_scan", {
+      description: "Queue a small UTF-8 nmap XML, nmap greppable or Nessus report. Pass its full text as content. Use get_import_upload for larger files.",
+      inputSchema: z.strictObject({ projectId, filename: z.string().min(1).max(255),
+        content: z.string().min(1).max(262144) }),
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    }, async ({ projectId, filename, content }) => {
+      if (access.kind !== "projects" || !access.projectIds.has(projectId)) return failure("Write access denied.");
+      const bytes = Buffer.byteLength(content, "utf8");
+      if (bytes > 262144) return failure("Inline imports are limited to 256 KiB. Use get_import_upload.");
+      try {
+        const upload = new Request(request.url, { method: "POST", headers: {
+          "X-Import-Name": encodeURIComponent(filename), "Content-Length": String(bytes),
+        }, body: content });
+        const response = await queueAgentImport(upload, access, projectId);
+        const result = await response.json() as { id?: string; error?: string };
+        return response.ok ? text({ jobId: result.id, status: "queued" }) : failure(result.error ?? "Upload failed.");
+      } catch {
+        return failure("Could not queue import.");
+      }
+    });
+    server.registerTool("get_import_upload", {
+      description: "Get the raw HTTP upload endpoint for a larger nmap or Nessus file. Use the same agent bearer token used for MCP, and send the file bytes as the request body.",
+      inputSchema: { projectId }, annotations,
+    }, ({ projectId }) => {
+      if (access.kind !== "projects" || !access.projectIds.has(projectId)) return failure("Project not found.");
+      const origin = mcpOrigin();
+      if (!origin) return failure("MCP is disabled.");
+      return text({ url: `${origin.origin}/api/agent-imports/${encodeURIComponent(projectId)}`,
+        method: "POST", auth: "Authorization: Bearer <same agent token used for MCP>",
+        filenameHeader: "X-Import-Name: <URL-encoded filename>", body: "Raw file bytes",
+        maxBytes, formats: ["nmap XML", "nmap greppable", "Nessus .nessus"] });
+    });
     const writeDescriptions = {
       set_finding_severity: "Change a finding's severity in an assigned project.",
       add_finding: "Create a finding in an assigned project. Link hosts with add_occurrence.",
@@ -259,7 +294,7 @@ export async function serveMcp(request: Request, access: AgentAccess) {
   }
 
   const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined, enableJsonResponse: true, maxRequestBodySize: 65536,
+    sessionIdGenerator: undefined, enableJsonResponse: true, maxRequestBodySize: 512 * 1024,
   });
   await server.connect(transport);
   try {

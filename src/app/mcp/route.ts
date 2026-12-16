@@ -1,4 +1,4 @@
-import { mcpOrigin } from "@/lib/mcp/config";
+import { matchesMcpOrigin, mcpOrigin } from "@/lib/mcp/config";
 import { authenticateAgent } from "@/lib/mcp/credentials";
 import { serveMcp } from "@/lib/mcp/server";
 
@@ -11,10 +11,7 @@ function reject(status: number, headers: Record<string, string> = {}) {
 async function handle(request: Request) {
   const expected = mcpOrigin();
   if (!expected) return reject(404);
-  const origin = request.headers.get("origin");
-  const protocol = request.headers.get("x-forwarded-proto") ?? new URL(request.url).protocol.slice(0, -1);
-  if (request.headers.get("host") !== expected.host || protocol + ":" !== expected.protocol ||
-      (origin !== null && origin !== expected.origin)) return reject(403);
+  if (!matchesMcpOrigin(request, expected)) return reject(403);
   if (request.method !== "POST") return reject(405, { Allow: "POST" });
   try {
     const access = await authenticateAgent(request.headers.get("authorization"));
