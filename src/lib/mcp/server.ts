@@ -9,6 +9,7 @@ import { FINDING_SEVERITIES, FINDING_STATUSES } from "../finding-meta";
 import { IMPORT_STATUSES, readImportPage } from "../services/import-history";
 import { readFindingSummary, readProjectProgress, readReviewSummary } from "../services/project-reports";
 import { prisma } from "../prisma";
+import type { Diagnostics } from "./diagnostics";
 import type { AgentAccess } from "./credentials";
 import { executeWrite, writeInputs } from "./writes";
 import { queueAgentImport } from "./imports";
@@ -50,9 +51,14 @@ async function report(load: () => Promise<unknown>) {
 }
 
 // Each stateless request gets a fresh server closed over its own grants.
-export async function serveMcp(request: Request, access: AgentAccess) {
+export async function serveMcp(request: Request, access: AgentAccess, trace: Diagnostics) {
   const server = new McpServer({ name: "castrum", version: "0.1.0-alpha.3" });
-  server.registerTool("list_projects", {
+  const registered = new Set<string>();
+  const registerTool: McpServer["registerTool"] = (name, config, handler) => {
+    registered.add(name);
+    return server.registerTool(name, config, handler);
+  };
+  registerTool("list_projects", {
     description: "List the IDs and names of projects shared with this agent.",
     inputSchema: {}, annotations,
   }, async () => {
@@ -63,7 +69,7 @@ export async function serveMcp(request: Request, access: AgentAccess) {
       return failure("Could not load projects.");
     }
   });
-  server.registerTool("get_project_summary", {
+  registerTool("get_project_summary", {
     description: "Read the project name, dates and aggregate host, finding and note counts.",
     inputSchema: { projectId },
     annotations,
@@ -77,22 +83,22 @@ export async function serveMcp(request: Request, access: AgentAccess) {
       return failure("Could not load project.");
     }
   });
-  server.registerTool("get_finding_summary", {
+  registerTool("get_finding_summary", {
     description: "Count distinct findings by severity. Includes findings with no linked hosts.",
     inputSchema: { projectId }, annotations,
   }, ({ projectId }) => report(() => readFindingSummary(prisma, access, projectId)));
 
-  server.registerTool("get_review_summary", {
+  registerTool("get_review_summary", {
     description: "Count reviews by status, optionally filtered by severity. Counts one review per finding and host pair.",
     inputSchema: { projectId, severity: z.enum(FINDING_SEVERITIES).optional() }, annotations,
   }, ({ projectId, severity }) => report(() => readReviewSummary(prisma, access, projectId, severity)));
 
-  server.registerTool("get_project_progress", {
+  registerTool("get_project_progress", {
     description: "Count hosts and services separately by workflow status. Custom statuses count as other.",
     inputSchema: { projectId }, annotations,
   }, ({ projectId }) => report(() => readProjectProgress(prisma, access, projectId)));
 
-  server.registerTool("list_findings", {
+  registerTool("list_findings", {
     description: "Search findings by title and list their IDs, titles, Castrum paths, severity, last update and matching review counts. A status matches if any review has that status. Each finding appears once.",
     inputSchema: z.strictObject({
       projectId, ...pagination,
@@ -103,17 +109,17 @@ export async function serveMcp(request: Request, access: AgentAccess) {
     annotations,
   }, ({ projectId, ...options }) => report(() => readFindingQueue(prisma, access, projectId, options)));
 
-  server.registerTool("list_hosts", {
+  registerTool("list_hosts", {
     description: "List host workflow records by status, newest updates first. Returns internal IDs, status and update dates only.",
     inputSchema: workflow, annotations,
   }, ({ projectId, ...options }) => report(() => readHostQueue(prisma, access, projectId, options)));
 
-  server.registerTool("list_services", {
+  registerTool("list_services", {
     description: "List service workflow records by status, newest updates first. Returns internal IDs, status and update dates only. No port filtering.",
     inputSchema: workflow, annotations,
   }, ({ projectId, ...options }) => report(() => readServiceQueue(prisma, access, projectId, options)));
 
-  server.registerTool("find_hosts_by_port", {
+  registerTool("find_hosts_by_port", {
     description: "Find hosts in an assigned project with a service on a given port. Returns host address, hostname, service and workflow status. Filter by TCP or UDP if needed.",
     inputSchema: z.strictObject({
       projectId, port: z.number().int().min(0).max(65535),
@@ -123,7 +129,7 @@ export async function serveMcp(request: Request, access: AgentAccess) {
   }, ({ projectId, port, protocol, ...page }) =>
     report(() => readHostsByPort(prisma, access, projectId, port, protocol, page)));
 
-  server.registerTool("get_host_findings", {
+  registerTool("get_host_findings", {
     description: "List findings linked to a host in an assigned project. Identify the host by ID or exact IP address. Returns finding titles, severity and the review status for that host.",
     inputSchema: z.strictObject({
       ...hostSelector,
@@ -132,51 +138,51 @@ export async function serveMcp(request: Request, access: AgentAccess) {
   }, ({ projectId, hostId, ip, ...page }) =>
     report(() => readHostFindings(prisma, access, projectId, { hostId, ip }, page)));
 
-  server.registerTool("get_finding_hosts", {
+  registerTool("get_finding_hosts", {
     description: "List affected hosts for a finding. Returns hostname when available, IP address and review status for each host.",
     inputSchema: z.strictObject({ projectId, findingId: z.string().trim().min(1).max(128), ...pagination }),
     annotations,
   }, ({ projectId, findingId, ...page }) =>
     report(() => readFindingHosts(prisma, access, projectId, findingId, page)));
 
-  server.registerTool("get_host_services", {
+  registerTool("get_host_services", {
     description: "List recorded ports and services for a host identified by ID or exact IP address. Returns port, protocol, service, product, version and workflow status.",
     inputSchema: z.strictObject(hostSelector), annotations,
   }, ({ projectId, hostId, ip, ...page }) =>
     report(() => readHostServices(prisma, access, projectId, { hostId, ip }, page)));
 
-  server.registerTool("get_finding_details", {
+  registerTool("get_finding_details", {
     description: "Read a finding's description, severity, CVSS, references, tags and recent finding notes.",
     inputSchema: z.strictObject({ projectId, findingId: z.string().min(1).max(128) }), annotations,
   }, ({ projectId, findingId }) => report(() => readFindingDetails(prisma, access, projectId, findingId)));
 
-  server.registerTool("get_host_details", {
+  registerTool("get_host_details", {
     description: "Read a host's IP, hostname, OS, tags, workflow status and notes. Identify by host ID or exact IP.",
     inputSchema: z.strictObject({ projectId, hostId: hostSelector.hostId, ip: hostSelector.ip }), annotations,
   }, ({ projectId, hostId, ip }) => report(() => readHostDetails(prisma, access, projectId, { hostId, ip })));
 
-  server.registerTool("get_service_details", {
+  registerTool("get_service_details", {
     description: "Read a service's host, port, protocol, product, version, banner, workflow status and notes.",
     inputSchema: z.strictObject({ projectId, serviceId: z.string().min(1).max(128) }), annotations,
   }, ({ projectId, serviceId }) => report(() => readServiceDetails(prisma, access, projectId, serviceId)));
 
-  server.registerTool("get_review_details", {
+  registerTool("get_review_details", {
     description: "Read one finding review on one host, including notes, status, dates and linked services.",
     inputSchema: z.strictObject({ projectId, findingId: z.string().min(1).max(128), hostId: z.string().min(1).max(128) }), annotations,
   }, ({ projectId, findingId, hostId }) => report(() => readReviewDetails(prisma, access, projectId, findingId, hostId)));
 
-  server.registerTool("get_service_findings", {
+  registerTool("get_service_findings", {
     description: "List findings linked to a service, including each review's status on its host.",
     inputSchema: z.strictObject({ projectId, serviceId: z.string().min(1).max(128), ...pagination }), annotations,
   }, ({ projectId, serviceId, ...page }) => report(() => readServiceFindings(prisma, access, projectId, serviceId, page)));
 
-  server.registerTool("search_project", {
+  registerTool("search_project", {
     description: "Search hosts by address, hostname or OS, services by name, product or version, and findings by title or description. Choose one record type per call.",
     inputSchema: z.strictObject({ projectId, kind: z.enum(["hosts", "services", "findings"]),
       query: z.string().trim().min(2).max(120), ...pagination }), annotations,
   }, ({ projectId, kind, query, ...page }) => report(() => searchProject(prisma, access, projectId, kind, query, page)));
 
-  server.registerTool("list_imports", {
+  registerTool("list_imports", {
     description: "List import job IDs, statuses, progress, host counts and timestamps, newest first. Pass nextOffset as offset until null.",
     inputSchema: {
       projectId,
@@ -187,7 +193,7 @@ export async function serveMcp(request: Request, access: AgentAccess) {
   }, ({ projectId, ...options }) => report(() => readImportPage(prisma, access, projectId, options)));
 
   if (access.canWrite) {
-    server.registerTool("import_scan", {
+    registerTool("import_scan", {
       description: "Queue a small UTF-8 nmap XML, nmap greppable or Nessus report. Pass its full text as content. Use get_import_upload for larger files.",
       inputSchema: z.strictObject({ projectId, filename: z.string().min(1).max(255),
         content: z.string().min(1).max(262144) }),
@@ -207,7 +213,7 @@ export async function serveMcp(request: Request, access: AgentAccess) {
         return failure("Could not queue import.");
       }
     });
-    server.registerTool("get_import_upload", {
+    registerTool("get_import_upload", {
       description: "Get the raw HTTP upload endpoint for a larger nmap or Nessus file. Use the same agent bearer token used for MCP, and send the file bytes as the request body.",
       inputSchema: { projectId }, annotations,
     }, ({ projectId }) => {
@@ -242,53 +248,53 @@ export async function serveMcp(request: Request, access: AgentAccess) {
       const result = await executeWrite(access, action, input);
       return result.error ? failure(result.error) : text(result);
     }
-    server.registerTool("set_finding_severity", {
+    registerTool("set_finding_severity", {
       description: writeDescriptions.set_finding_severity, inputSchema: writeInputs.set_finding_severity, annotations: writeAnnotations,
     }, args => write("set_finding_severity", args));
-    server.registerTool("add_finding", {
+    registerTool("add_finding", {
       description: writeDescriptions.add_finding, inputSchema: writeInputs.add_finding, annotations: writeAnnotations,
     }, args => write("add_finding", args));
-    server.registerTool("add_occurrence", {
+    registerTool("add_occurrence", {
       description: writeDescriptions.add_occurrence, inputSchema: writeInputs.add_occurrence, annotations: writeAnnotations,
     }, args => write("add_occurrence", args));
-    server.registerTool("add_occurrence_note", {
+    registerTool("add_occurrence_note", {
       description: writeDescriptions.add_occurrence_note, inputSchema: writeInputs.add_occurrence_note, annotations: writeAnnotations,
     }, args => write("add_occurrence_note", args));
-    server.registerTool("set_occurrence_status", {
+    registerTool("set_occurrence_status", {
       description: writeDescriptions.set_occurrence_status, inputSchema: writeInputs.set_occurrence_status, annotations: writeAnnotations,
     }, args => write("set_occurrence_status", args));
-    server.registerTool("add_service", {
+    registerTool("add_service", {
       description: writeDescriptions.add_service, inputSchema: writeInputs.add_service, annotations: writeAnnotations,
     }, args => write("add_service", args));
-    server.registerTool("set_service_status", {
+    registerTool("set_service_status", {
       description: writeDescriptions.set_service_status, inputSchema: writeInputs.set_service_status, annotations: writeAnnotations,
     }, args => write("set_service_status", args));
-    server.registerTool("set_host_status", {
+    registerTool("set_host_status", {
       description: writeDescriptions.set_host_status, inputSchema: writeInputs.set_host_status, annotations: writeAnnotations,
     }, args => write("set_host_status", args));
-    server.registerTool("add_host_note", {
+    registerTool("add_host_note", {
       description: writeDescriptions.add_host_note, inputSchema: writeInputs.add_host_note, annotations: writeAnnotations,
     }, args => write("add_host_note", args));
 
-    server.registerTool("add_service_note", {
+    registerTool("add_service_note", {
       description: writeDescriptions.add_service_note, inputSchema: writeInputs.add_service_note, annotations: writeAnnotations,
     }, args => write("add_service_note", args));
-    server.registerTool("add_finding_note", {
+    registerTool("add_finding_note", {
       description: writeDescriptions.add_finding_note, inputSchema: writeInputs.add_finding_note, annotations: writeAnnotations,
     }, args => write("add_finding_note", args));
-    server.registerTool("update_finding_details", {
+    registerTool("update_finding_details", {
       description: writeDescriptions.update_finding_details, inputSchema: writeInputs.update_finding_details, annotations: writeAnnotations,
     }, args => write("update_finding_details", args));
-    server.registerTool("link_service_to_occurrence", {
+    registerTool("link_service_to_occurrence", {
       description: writeDescriptions.link_service_to_occurrence, inputSchema: writeInputs.link_service_to_occurrence, annotations: writeAnnotations,
     }, args => write("link_service_to_occurrence", args));
-    server.registerTool("add_host", {
+    registerTool("add_host", {
       description: writeDescriptions.add_host, inputSchema: writeInputs.add_host, annotations: writeAnnotations,
     }, args => write("add_host", args));
-    server.registerTool("update_host_details", {
+    registerTool("update_host_details", {
       description: writeDescriptions.update_host_details, inputSchema: writeInputs.update_host_details, annotations: writeAnnotations,
     }, args => write("update_host_details", args));
-    server.registerTool("update_service_details", {
+    registerTool("update_service_details", {
       description: writeDescriptions.update_service_details, inputSchema: writeInputs.update_service_details, annotations: writeAnnotations,
     }, args => write("update_service_details", args));
   }
@@ -297,6 +303,7 @@ export async function serveMcp(request: Request, access: AgentAccess) {
     sessionIdGenerator: undefined, enableJsonResponse: true, maxRequestBodySize: 512 * 1024,
   });
   await server.connect(transport);
+  trace.observe(transport, registered);
   try {
     return await transport.handleRequest(request);
   } finally {

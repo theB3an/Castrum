@@ -1,5 +1,7 @@
 "use server";
 
+import { recordActivity } from "@/lib/services/activity";
+
 import { requireWorkspaceWrite, requireSession } from "@/lib/auth/server";
 import { revalidatePath } from "next/cache";
 import { readFindings, readFinding, readOccurrence } from "@/lib/services/findings";
@@ -91,6 +93,7 @@ export async function createFinding(
   const access = await requireWorkspaceWrite();
   const { affectedHostIds, ...result } = await writes.createFinding(access, projectId, findingInput(formData, false));
   if (result.success) {
+    await recordActivity(access.userId, "create_finding", projectId, result.findingId);
     revalidateFindingPaths(projectId, affectedHostIds);
   }
   return result;
@@ -105,6 +108,7 @@ export async function updateFinding(
   const access = await requireWorkspaceWrite();
   const { affectedHostIds, ...result } = await writes.updateFinding(access, projectId, findingId, findingInput(formData, true));
   if (result.success) {
+    await recordActivity(access.userId, "update_finding", projectId, findingId);
     revalidatePath(`/projects/${projectId}/findings/${findingId}`);
     revalidateFindingPaths(projectId, affectedHostIds);
   }
@@ -118,6 +122,7 @@ export async function deleteFinding(
   const access = await requireWorkspaceWrite();
   const { affectedHostIds, ...result } = await writes.deleteFinding(access, projectId, findingId);
   if (result.success) {
+    await recordActivity(access.userId, "delete_finding", projectId, findingId);
     revalidateFindingPaths(projectId, affectedHostIds);
   }
   return result;
@@ -130,6 +135,7 @@ export async function deleteFindings(
   const access = await requireWorkspaceWrite();
   const { affectedHostIds, ...result } = await writes.deleteFindings(access, projectId, findingIds);
   if (result.success) {
+    await recordActivity(access.userId, "delete_findings", projectId);
     revalidateFindingPaths(projectId, affectedHostIds);
   }
   return result;
@@ -141,6 +147,7 @@ export async function updateOccurrence(
   const access = await requireWorkspaceWrite();
   const { affectedHostIds, ...result } = await writes.updateOccurrence(access, projectId, findingId, hostId, change);
   if (result.success) {
+    await recordActivity(access.userId, "update_occurrence", projectId, findingId + "/" + hostId);
     revalidatePath(`/projects/${projectId}/findings/${findingId}`);
     revalidateFindingPaths(projectId, affectedHostIds);
   }
@@ -155,6 +162,7 @@ export async function updateFindingSeverity(
   const access = await requireWorkspaceWrite();
   const { affectedHostIds, ...result } = await writes.updateFindingSeverity(access, projectId, findingId, severity);
   if (result.success) {
+    await recordActivity(access.userId, "set_finding_severity", projectId, findingId);
     revalidateFindingPaths(projectId, affectedHostIds);
   }
   return result;

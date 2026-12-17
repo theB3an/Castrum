@@ -17,8 +17,8 @@ const p = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.e
 p.\$connect()
   .then(() => p.\$disconnect())
   .then(() => process.exit(0))
-  .catch((err) => {
-    console.error(err && err.message ? err.message : err);
+  .catch(() => {
+    console.error('Database connection failed');
     process.exit(1);
   });
 "; do

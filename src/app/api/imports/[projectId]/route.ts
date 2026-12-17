@@ -1,5 +1,6 @@
 import { readImportHistory } from "@/lib/services/import-history";
-import { checkApiAccess } from "@/lib/auth/server";
+import { recordActivity } from "@/lib/services/activity";
+import { checkApiAccess, requireSession } from "@/lib/auth/server";
 import { rm, access } from "node:fs/promises";
 import { prisma } from "@/lib/prisma";
 import { filePath, maxBytes, retention } from "@/lib/imports/storage";
@@ -21,7 +22,11 @@ export async function POST(request: Request, { params }: Context) {
   const denied = await checkApiAccess(request);
   if (denied) return denied;
   const { projectId } = await params;
-  return queueImport(request, projectId);
+  const { userId } = await requireSession();
+  return queueImport(request, projectId, async (tx, targetId) => {
+    await tx.userChange.create({ data: { userId, projectId, targetId, action: "import_scan" } });
+    return true;
+  });
 }
 
 export async function PATCH(request: Request, { params }: Context) {
@@ -42,6 +47,7 @@ export async function PATCH(request: Request, { params }: Context) {
     data: retry ? { status: "queued", progress: 0, hosts: 0, error: null } : { status: "cancelled" },
   });
   if (!changed.count) return error("Import status changed. Refresh and try again.", 409);
+  await recordActivity((await requireSession()).userId, retry ? "retry_import" : "cancel_import", projectId, id);
   if (!retry) await rm(filePath(id), { force: true }).catch(() => {});
   return Response.json({ id });
 }

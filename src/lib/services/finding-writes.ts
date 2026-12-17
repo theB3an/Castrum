@@ -1,3 +1,4 @@
+import { logError } from "../log-error";
 import { validId } from "./project-access";
 import { validWriteTarget, type WorkspaceWrite } from "./workspace-write";
 import { z } from "zod";
@@ -80,7 +81,7 @@ export async function createFinding(
 
     return { success: true, affectedHostIds: hostIds, findingId: finding.id };
   } catch (e) {
-    console.error("createFinding failed:", e);
+    logError("createFinding", e);
     return { error: "Failed to create finding" };
   }
 }
@@ -147,7 +148,7 @@ export async function updateFinding(
       findingId,
     };
   } catch (e) {
-    console.error("updateFinding failed:", e);
+    logError("updateFinding", e);
     return { error: "Failed to update finding" };
   }
 }
@@ -169,7 +170,7 @@ export async function deleteFinding(
     await prisma.finding.delete({ where: { id: findingId, projectId } });
     return { success: true, affectedHostIds: existing.hosts.map((h) => h.hostId) };
   } catch (e) {
-    console.error("deleteFinding failed:", e);
+    logError("deleteFinding", e);
     return { error: "Failed to delete finding" };
   }
 }
@@ -208,7 +209,7 @@ export async function deleteFindings(
 
     return { success: true, affectedHostIds: hostIds, deleted: result.count };
   } catch (e) {
-    console.error("deleteFindings failed:", e);
+    logError("deleteFindings", e);
     return { error: "Failed to delete findings" };
   }
 }
@@ -276,7 +277,7 @@ export async function updateFindingSeverity(
 
     return { success: true, affectedHostIds: existing.hosts.map((h) => h.hostId), findingId };
   } catch (e) {
-    console.error("updateFindingSeverity failed:", e);
+    logError("updateFindingSeverity", e);
     return { error: "Failed to update severity" };
   }
 }

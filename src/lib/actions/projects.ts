@@ -1,5 +1,7 @@
 "use server";
 
+import { recordActivity } from "@/lib/services/activity";
+
 import { requireWorkspaceWrite, requireSession } from "@/lib/auth/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
@@ -22,6 +24,7 @@ export async function createProject(
   const access = await requireWorkspaceWrite();
   const result = await writes.createProject(access, projectInput(formData));
   if (result.success) {
+    await recordActivity(access.userId, "create_project", result.projectId);
     revalidatePath("/");
     revalidatePath("/projects");
   }
@@ -36,6 +39,7 @@ export async function updateProject(
   const access = await requireWorkspaceWrite();
   const result = await writes.updateProject(access, projectId, projectInput(formData));
   if (result.success) {
+    await recordActivity(access.userId, "update_project", projectId);
     revalidatePath("/");
     revalidatePath("/projects");
     revalidatePath(`/projects/${projectId}`);

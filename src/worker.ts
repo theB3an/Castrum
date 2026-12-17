@@ -1,3 +1,4 @@
+import { logError } from "./lib/log-error";
 import { PgBoss } from "pg-boss";
 import { mkdir, readdir, rm, stat } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -48,7 +49,7 @@ async function run(id: string) {
     await rm(path, { force: true }).catch(() => {});
   } catch (e) {
     const error = e instanceof ReportError ? e.message : "Processing failed. Check worker logs and retry.";
-    if (!(e instanceof ReportError)) console.error("Import failed", id, (e as Error).name, (e as {code?: string}).code);
+    if (!(e instanceof ReportError)) logError("Import " + id, e);
     await prisma.importJob.updateMany({ where, data: { status: "failed", error } });
   }
 }
@@ -70,7 +71,7 @@ async function main() {
     connectionString: process.env.DATABASE_URL,
     schedule: false,
   });
-  boss.on("error", e => console.error("Queue error", e.message));
+  boss.on("error", e => logError("Import queue", e));
   await boss.start();
   await boss.createQueue(queue, { policy: "short" });
   await boss.work<{id:string}>(queue, { pollingIntervalSeconds: 1 }, async ([job]) => run(job.data.id));
@@ -97,4 +98,4 @@ async function main() {
   }
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+main().catch(e => { logError("Import worker", e); process.exit(1); });

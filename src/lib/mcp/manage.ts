@@ -1,3 +1,4 @@
+import { CommandError } from "../log-error";
 import { prisma } from "../prisma";
 import { changeAgent, listAgents, type AgentCommand } from "./agents";
 
@@ -21,10 +22,10 @@ export async function manageAgents([command, name, ...args]: string[]) {
   } else if ((command === "enable" || command === "disable") && !args.length) {
     input = { action: "toggle", name, enabled: command === "enable" };
   } else {
-    throw new Error("Expected agent list, create, projects, token, revoke, enable, disable, write-enable or write-disable.");
+    throw new CommandError("Expected agent list, create, projects, token, revoke, enable, disable, write-enable or write-disable.");
   }
   const { error, issued } = await changeAgent(id, input);
-  if (error) throw new Error(error);
+  if (error) throw new CommandError(error);
   if (issued) {
     console.log(`Token ID: ${issued.id}\nExpires: ${issued.expiresAt.toISOString()}\nToken (shown once): ${issued.token}`);
   }

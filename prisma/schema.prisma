@@ -233,6 +233,7 @@ model User {
   lastLogin          DateTime?
   sessions           Session[]
   agents             Agent[]
+  changes            UserChange[]
 }
 
 model Session {
@@ -295,4 +296,16 @@ model AgentChange {
 
   @@index([projectId, createdAt])
   @@index([agentId, createdAt])
+}
+
+model UserChange {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  projectId String?
+  action    String
+  targetId  String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }

@@ -1,3 +1,4 @@
+import { logError } from "../log-error";
 import { HOST_STATUSES } from "../host-meta";
 import { validWriteTarget, type WorkspaceWrite } from "./workspace-write";
 import { z } from "zod";
@@ -88,7 +89,7 @@ export async function renameServiceGroups(
     if (!result.count) return { error: "No matching services found" };
     return { success: true, updated: result.count };
   } catch (e) {
-    console.error("renameServiceGroups failed:", e);
+    logError("renameServiceGroups", e);
     return { error: "Failed to rename services" };
   }
 }

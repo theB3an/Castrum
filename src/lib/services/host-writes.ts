@@ -1,3 +1,4 @@
+import { logError } from "../log-error";
 import { validId } from "./project-access";
 import { validWriteTarget, type WorkspaceWrite } from "./workspace-write";
 import { z } from "zod";
@@ -125,7 +126,7 @@ export async function createHost(
   } catch (e) {
     const unique = uniqueHostError(e);
     if (unique) return { error: unique, fieldErrors: { ip: [unique] } };
-    console.error("createHost failed:", e);
+    logError("createHost", e);
     return { error: "Failed to create host" };
   }
 }
@@ -173,7 +174,7 @@ export async function updateHost(
   } catch (e) {
     const unique = uniqueHostError(e);
     if (unique) return { error: unique, fieldErrors: { ip: [unique] } };
-    console.error("updateHost failed:", e);
+    logError("updateHost", e);
     return { error: "Failed to update host" };
   }
 }
@@ -194,7 +195,7 @@ export async function deleteHost(
     }
     return { success: true };
   } catch (e) {
-    console.error("deleteHost failed:", e);
+    logError("deleteHost", e);
     return { error: "Failed to delete host" };
   }
 }
@@ -221,7 +222,7 @@ export async function deleteHosts(
     }
     return { success: true, deleted: result.count };
   } catch (e) {
-    console.error("deleteHosts failed:", e);
+    logError("deleteHosts", e);
     return { error: "Failed to delete hosts" };
   }
 }
@@ -249,7 +250,7 @@ export async function updateHostStatus(
     }
     return { success: true, hostId };
   } catch (e) {
-    console.error("updateHostStatus failed:", e);
+    logError("updateHostStatus", e);
     return { error: "Failed to update status" };
   }
 }
@@ -300,7 +301,7 @@ export async function createService(
   } catch (e) {
     const unique = uniqueServiceError(e);
     if (unique) return { error: unique, fieldErrors: { port: [unique] } };
-    console.error("createService failed:", e);
+    logError("createService", e);
     return { error: "Failed to create service" };
   }
 }
@@ -356,7 +357,7 @@ export async function updateService(
   } catch (e) {
     const unique = uniqueServiceError(e);
     if (unique) return { error: unique, fieldErrors: { port: [unique] } };
-    console.error("updateService failed:", e);
+    logError("updateService", e);
     return { error: "Failed to update service" };
   }
 }
@@ -382,7 +383,7 @@ export async function deleteService(
     }
     return { success: true, hostId };
   } catch (e) {
-    console.error("deleteService failed:", e);
+    logError("deleteService", e);
     return { error: "Failed to delete service" };
   }
 }

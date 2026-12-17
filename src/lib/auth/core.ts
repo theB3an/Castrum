@@ -113,6 +113,7 @@ export async function login(name: string, password: string) {
     const now = new Date();
     await tx.user.update({ where: { id: user.id }, data: { lastLogin: now } });
     await tx.session.deleteMany({ where: { userId: user.id, idleExpiresAt: { lte: now } } });
+    await tx.userChange.create({ data: { userId: user.id, action: "login" } });
     return issue(tx, locked, locked.lastLogin);
   });
 }
@@ -167,6 +168,7 @@ export async function changePassword(token: string, current: string, next: strin
       where: { id: user.id }, data: { passwordHash, temporaryExpiresAt: null },
     });
     await tx.session.deleteMany({ where: { userId: user.id } });
+    await tx.userChange.create({ data: { userId: user.id, action: "change_password" } });
     return issue(tx, updated, session.previousLogin);
   });
 }

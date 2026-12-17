@@ -1,5 +1,7 @@
 "use server";
 
+import { recordActivity } from "@/lib/services/activity";
+
 import { requireWorkspaceWrite, requireSession } from "@/lib/auth/server";
 import { revalidatePath } from "next/cache";
 import { readServiceGroups } from "@/lib/services/service-groups";
@@ -30,6 +32,7 @@ export async function renameServiceGroups(
   const access = await requireWorkspaceWrite();
   const result = await writes.renameServiceGroups(access, projectId, groups, newServiceName);
   if (result.success) {
+    await recordActivity(access.userId, "rename_service_groups", projectId);
     revalidateServicePaths(projectId);
   }
   return result;
@@ -41,6 +44,7 @@ export async function updateServiceStatus(
   const access = await requireWorkspaceWrite();
   const result = await writes.updateServiceStatus(access, projectId, hostId, serviceId, status);
   if (result.success) {
+    await recordActivity(access.userId, "set_service_status", projectId, serviceId);
     revalidatePath(`/projects/${projectId}/hosts/${hostId}`);
     revalidatePath(`/projects/${projectId}/services`);
   }

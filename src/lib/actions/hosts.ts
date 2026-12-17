@@ -1,5 +1,7 @@
 "use server";
 
+import { recordActivity } from "@/lib/services/activity";
+
 import { requireWorkspaceWrite, requireSession } from "@/lib/auth/server";
 import { revalidatePath } from "next/cache";
 import { readHosts, readHost } from "@/lib/services/hosts";
@@ -72,6 +74,7 @@ export async function createHost(
     : undefined;
   const result = await writes.createHost(access, projectId, hostInput(formData), firstService);
   if (result.success) {
+    await recordActivity(access.userId, "create_host", projectId, result.hostId);
     revalidateHostPaths(projectId, result.hostId);
   }
   return result;
@@ -86,6 +89,7 @@ export async function updateHost(
   const access = await requireWorkspaceWrite();
   const result = await writes.updateHost(access, projectId, hostId, hostInput(formData));
   if (result.success) {
+    await recordActivity(access.userId, "update_host", projectId, hostId);
     revalidateHostPaths(projectId, hostId);
   }
   return result;
@@ -98,6 +102,7 @@ export async function deleteHost(
   const access = await requireWorkspaceWrite();
   const result = await writes.deleteHost(access, projectId, hostId);
   if (result.success) {
+    await recordActivity(access.userId, "delete_host", projectId, hostId);
     revalidateHostPaths(projectId);
   }
   return result;
@@ -110,6 +115,7 @@ export async function deleteHosts(
   const access = await requireWorkspaceWrite();
   const result = await writes.deleteHosts(access, projectId, hostIds);
   if (result.success) {
+    await recordActivity(access.userId, "delete_hosts", projectId);
     revalidateHostPaths(projectId);
   }
   return result;
@@ -123,6 +129,7 @@ export async function updateHostStatus(
   const access = await requireWorkspaceWrite();
   const result = await writes.updateHostStatus(access, projectId, hostId, status);
   if (result.success) {
+    await recordActivity(access.userId, "set_host_status", projectId, hostId);
     revalidateHostPaths(projectId, hostId);
   }
   return result;
@@ -137,6 +144,7 @@ export async function createService(
   const access = await requireWorkspaceWrite();
   const result = await writes.createService(access, projectId, hostId, serviceInput(formData));
   if (result.success) {
+    await recordActivity(access.userId, "create_service", projectId, result.serviceId);
     revalidateHostPaths(projectId, hostId);
   }
   return result;
@@ -152,6 +160,7 @@ export async function updateService(
   const access = await requireWorkspaceWrite();
   const result = await writes.updateService(access, projectId, hostId, serviceId, serviceInput(formData));
   if (result.success) {
+    await recordActivity(access.userId, "update_service", projectId, serviceId);
     revalidateHostPaths(projectId, hostId);
   }
   return result;
@@ -165,6 +174,7 @@ export async function deleteService(
   const access = await requireWorkspaceWrite();
   const result = await writes.deleteService(access, projectId, hostId, serviceId);
   if (result.success) {
+    await recordActivity(access.userId, "delete_service", projectId, serviceId);
     revalidateHostPaths(projectId, hostId);
   }
   return result;
@@ -176,6 +186,7 @@ export async function updateAssetNotes(
   const access = await requireWorkspaceWrite();
   const result = await writes.updateAssetNotes(access, projectId, hostId, serviceId, notes);
   if (result.success) {
+    await recordActivity(access.userId, "update_notes", projectId, serviceId ?? hostId);
     revalidatePath(`/projects/${projectId}/hosts/${hostId}`);
     if (serviceId) revalidatePath(`/projects/${projectId}/services`);
   }

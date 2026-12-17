@@ -42,8 +42,9 @@ export function validOrigin(request: Request) {
 
 // Require an Origin even when a client omits the header on a Server Action.
 export async function requireMutation() {
-  await requireSession();
+  const session = await requireSession();
   if (!sameOrigin(await headers())) throw new Error("Invalid request origin.");
+  return session;
 }
 
 export async function checkApiAccess(request: Request) {
@@ -56,7 +57,7 @@ export async function checkApiAccess(request: Request) {
   return null;
 }
 
-export async function requireWorkspaceWrite(): Promise<WorkspaceWrite> {
-  await requireMutation();
-  return { kind: "workspace-write", db: prisma };
+export async function requireWorkspaceWrite(): Promise<WorkspaceWrite & { userId: string }> {
+  const { userId } = await requireMutation();
+  return { kind: "workspace-write", db: prisma, userId };
 }

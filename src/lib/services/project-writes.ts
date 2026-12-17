@@ -1,3 +1,4 @@
+import { logError } from "../log-error";
 import { validWriteTarget, type WorkspaceWrite } from "./workspace-write";
 import { z } from "zod";
 
@@ -37,7 +38,7 @@ export async function createProject(
 
     return { success: true, projectId: project.id };
   } catch (e) {
-    console.error("createProject failed:", e);
+    logError("createProject", e);
     return { error: "Failed to create project" };
   }
 }
@@ -68,7 +69,7 @@ export async function updateProject(
 
     return { success: true, projectId };
   } catch (e) {
-    console.error("updateProject failed:", e);
+    logError("updateProject", e);
     return { error: "Failed to update project" };
   }
 }

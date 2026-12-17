@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AccountLink } from "@/components/layout/account-link";
 import { requireSession } from "@/lib/auth/server";
 import { listAgents } from "@/lib/mcp/agents";
 import { mcpOrigin } from "@/lib/mcp/config";
@@ -17,7 +17,7 @@ export default async function AgentsPage() {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-8">
       <div>
-        <Link href="/account" className="text-sm text-brass hover:underline">← Account settings</Link>
+        <AccountLink href="/account" className="text-sm text-brass hover:underline">← Account settings</AccountLink>
         <h1 className="mt-3 text-2xl font-semibold tracking-tight">Agents</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Agents can read assigned project data, including host, service and finding notes. Enable writes for an agent to permit finding, service and review changes. Stored credentials and raw scan output remain unavailable.
