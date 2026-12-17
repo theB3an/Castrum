@@ -1,3 +1,4 @@
+import { recordActivity } from "@/lib/services/activity";
 import { NextResponse } from "next/server";
 import { changePassword, login, logout, PasswordError, touch, type SessionInfo } from "@/lib/auth/core";
 import { COOKIE, getSession, validOrigin } from "@/lib/auth/server";
@@ -58,6 +59,7 @@ export async function POST(request: Request, { params }: Context) {
     }
     case "logout":
       await logout(session.token, data.all === true);
+      await recordActivity(session.userId, data.all === true ? "logout_all" : "logout");
       console.info(data.all === true ? "Signed out all sessions" : "Signed out");
       return setSession(request, null);
     case "change": {

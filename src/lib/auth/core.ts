@@ -113,6 +113,7 @@ export async function login(name: string, password: string) {
     const now = new Date();
     await tx.user.update({ where: { id: user.id }, data: { lastLogin: now } });
     await tx.session.deleteMany({ where: { userId: user.id, idleExpiresAt: { lte: now } } });
+    await tx.userChange.create({ data: { userId: user.id, action: "login" } });
     return issue(tx, locked, locked.lastLogin);
   });
 }
@@ -133,7 +134,7 @@ export async function lookup(token: string) {
     where: active(token),
     include: { user: { select: { temporaryExpiresAt: true } } },
   });
-  return row ? info(token, row, row.user.temporaryExpiresAt !== null) : null;
+  return row ? { ...info(token, row, row.user.temporaryExpiresAt !== null), userId: row.userId } : null;
 }
 
 export async function touch(token: string) {
@@ -167,6 +168,7 @@ export async function changePassword(token: string, current: string, next: strin
       where: { id: user.id }, data: { passwordHash, temporaryExpiresAt: null },
     });
     await tx.session.deleteMany({ where: { userId: user.id } });
+    await tx.userChange.create({ data: { userId: user.id, action: "change_password" } });
     return issue(tx, updated, session.previousLogin);
   });
 }
@@ -195,6 +197,7 @@ export async function provision(reset: boolean) {
   if (reset) {
     await prisma.$transaction(async tx => {
       const user = await tx.user.update({ where: { username }, data });
+      await tx.agentToken.updateMany({ where: { agent: { ownerId: user.id }, revokedAt: null }, data: { revokedAt: new Date() } });
       await tx.session.deleteMany({ where: { userId: user.id } });
     });
   } else {

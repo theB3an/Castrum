@@ -13,11 +13,12 @@
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
-    "build:auth": "esbuild src/auth-cli.ts --bundle --platform=node --packages=external --outfile=build/auth-cli.cjs",
+    "build:auth": "esbuild src/auth-cli.ts --bundle --platform=node --external:@prisma/client --external:@prisma/adapter-pg --outfile=build/auth-cli.cjs",
     "build:worker": "esbuild src/worker.ts --bundle --platform=node --external:@prisma/client --external:@prisma/adapter-pg --outfile=build/worker.cjs",
     "worker": "npm run build:worker && node build/worker.cjs"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@radix-ui/react-dialog": "^1.3.4",

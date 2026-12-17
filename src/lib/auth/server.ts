@@ -2,6 +2,8 @@ import "server-only";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import type { WorkspaceWrite } from "../services/workspace-write";
+import { prisma } from "../prisma";
 import { lookup } from "./core";
 
 export const COOKIE = "castrum_session";
@@ -40,8 +42,9 @@ export function validOrigin(request: Request) {
 
 // Require an Origin even when a client omits the header on a Server Action.
 export async function requireMutation() {
-  await requireSession();
+  const session = await requireSession();
   if (!sameOrigin(await headers())) throw new Error("Invalid request origin.");
+  return session;
 }
 
 export async function checkApiAccess(request: Request) {
@@ -52,4 +55,9 @@ export async function checkApiAccess(request: Request) {
     return Response.json({ error: "Invalid request origin." }, { status: 403 });
   }
   return null;
+}
+
+export async function requireWorkspaceWrite(): Promise<WorkspaceWrite & { userId: string }> {
+  const { userId } = await requireMutation();
+  return { kind: "workspace-write", db: prisma, userId };
 }

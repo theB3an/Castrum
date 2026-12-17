@@ -83,3 +83,13 @@
     text-wrap: balance;
   }
 }
+
+input[type="number"][name="port"] {
+  appearance: textfield;
+}
+
+input[type="number"][name="port"]::-webkit-inner-spin-button,
+input[type="number"][name="port"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
