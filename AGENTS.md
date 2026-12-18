@@ -6,6 +6,8 @@ Preserve authentication and project access checks when extracting shared logic. 
 
 Apply this incrementally as relevant code changes. Avoid unrelated refactors or adding MCP dependencies solely for future use.
 
+Each engagement uses a new, short-lived instance. Initialize the database from the current Prisma schema. Do not add migrations or in-place upgrade flows.
+
 ## Tests
 
 Keep all test files, fixtures, and test runners in `.local-private/tests/`. Never stage or publish them.

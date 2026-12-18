@@ -8,6 +8,8 @@ Castrum can ingest .nessus and nmap xml/gnmap files, it will then parse it to or
 
 Castrum was developed with the help of AI.
 
+Each engagement uses a fresh, short-lived instance and database. In-place upgrades are not supported.
+
 
 ## Run with Docker
 
@@ -55,7 +57,8 @@ Open [Castrum](http://127.0.0.1:3000), sign in as `castrum` within 24 hours
 and choose a new password (12–128 characters). Rebuilding or restarting the
 app with the same database keeps the account intact. If you run the code
 outside Docker, use Node.js 24.7 or newer for Argon2id support and run
-`npm run build:auth && node build/auth-cli.cjs init` after migrating the database.
+`npm run db:push && npm run build:auth && node build/auth-cli.cjs init`
+against a fresh database.
 
 ## Manage access
 

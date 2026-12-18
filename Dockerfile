@@ -10,8 +10,8 @@ RUN npm pkg delete scripts.postinstall \
  && PRISMA_SKIP_POSTINSTALL_GENERATE=1 npm ci --maxsockets=8 --no-audit --no-fund \
  && npm cache clean --force
 
-# Keep only the locked Prisma CLI dependency tree for startup migrations.
-FROM deps AS migrate
+# Keep only the locked Prisma CLI dependency tree for schema initialization.
+FROM deps AS schema-cli
 RUN node -e 'const {version} = require("./node_modules/prisma/package.json"); require("fs").writeFileSync("package.json", JSON.stringify({dependencies:{prisma:version},overrides:require("./package.json").overrides}))' \
  && npm prune --offline --ignore-scripts --no-audit --no-fund
 
@@ -35,7 +35,7 @@ RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
  && mkdir -p /data/imports /app/.next/cache \
  && chown nextjs:nodejs /data/imports /app/.next/cache
 
-COPY --from=migrate /app/node_modules /opt/migrate/node_modules
+COPY --from=schema-cli /app/node_modules /opt/schema-cli/node_modules
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/build/worker.cjs ./worker.cjs
 COPY --from=builder /app/build/auth-cli.cjs ./auth-cli.cjs

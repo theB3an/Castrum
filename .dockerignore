@@ -30,4 +30,3 @@
 **/*.db
 **/*.dump
 **/*.sql
-!prisma/migrations/*/migration.sql
