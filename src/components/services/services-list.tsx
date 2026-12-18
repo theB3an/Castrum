@@ -393,7 +393,7 @@ export function ServicesList({
                 <th className="px-3 py-3 w-10">
                   <input
                     type="checkbox"
-                    className="h-3.5 w-3.5 rounded border-border accent-[hsl(var(--primary))]"
+                    className="h-3.5 w-3.5 rounded-sm border-border accent-[hsl(var(--primary))]"
                     checked={allVisibleSelected}
                     ref={(el) => {
                       if (el) {
@@ -607,7 +607,7 @@ function ServiceGroupRows({
         <td className="px-3 py-3">
           <input
             type="checkbox"
-            className="h-3.5 w-3.5 rounded border-border accent-[hsl(var(--primary))]"
+            className="h-3.5 w-3.5 rounded-sm border-border accent-[hsl(var(--primary))]"
             checked={isSelected}
             onChange={onToggleSelect}
             aria-label={`Select ${group.port}/${group.protocol} ${group.serviceName || "unnamed"}`}
@@ -685,7 +685,7 @@ function ServiceGroupRows({
               <Link
                 key={h.serviceId}
                 href={`/projects/${projectId}/hosts/${h.hostId}`}
-                className="inline-flex items-center gap-1 rounded border border-border/70 bg-fort-800 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground hover:text-brass hover:border-brass/40 transition-colors"
+                className="inline-flex items-center gap-1 rounded-sm border border-border/70 bg-fort-800 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground hover:text-brass hover:border-brass/40 transition-colors"
               >
                 {h.ip}
               </Link>

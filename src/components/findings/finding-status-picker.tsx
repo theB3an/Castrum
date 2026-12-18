@@ -70,7 +70,7 @@ export function FindingStatusPicker({
             type="button"
             title="Change status for this host"
             className={cn(
-              "group inline-flex items-center outline-none",
+              "group inline-flex items-center outline-hidden",
               "focus-visible:ring-2 focus-visible:ring-brass/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
               "disabled:opacity-60"
             )}

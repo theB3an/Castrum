@@ -119,7 +119,7 @@ export function AgentManager({ agents, projects, now }: { agents: Agent[]; proje
           </div>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-muted-foreground">Projects</span>
-            {agent.grants.map(g => <span key={g.projectId} className="break-all rounded bg-secondary px-2 py-1 text-xs">
+            {agent.grants.map(g => <span key={g.projectId} className="break-all rounded-sm bg-secondary px-2 py-1 text-xs">
               {names.get(g.projectId) ?? g.projectId}
             </span>)}
             {!agent.grants.length && "None"}
@@ -168,7 +168,7 @@ export function AgentManager({ agents, projects, now }: { agents: Agent[]; proje
             {(panel.action === "create" || panel.action === "projects") && <fieldset>
               <legend className="mb-2">Projects</legend>
               <div className="max-h-56 overflow-auto rounded-md border border-border p-2">
-                {projects.map(p => <label key={p.id} className="flex cursor-pointer items-center gap-3 rounded p-2 hover:bg-secondary">
+                {projects.map(p => <label key={p.id} className="flex cursor-pointer items-center gap-3 rounded-sm p-2 hover:bg-secondary">
                   <input name="project" type="checkbox" value={p.id} className="accent-brass"
                     defaultChecked={panel.action === "projects" && panel.agent.grants.some(g => g.projectId === p.id)} />
                   <span className="break-all">{p.name}</span>

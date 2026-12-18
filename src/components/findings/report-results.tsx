@@ -107,7 +107,7 @@ function Output({ url }: { url: string }) {
           <Button variant="outline" size="sm" disabled={!query} onClick={findNext}>Find next</Button>
         </div>}
         <textarea ref={area} readOnly aria-label="Reported output" value={value} rows={8}
-          className="w-full rounded border border-border bg-background p-3 font-mono text-xs" />
+          className="w-full rounded-sm border border-border bg-background p-3 font-mono text-xs" />
         <div className="flex items-center flex-wrap gap-2">
           {partial && <Button size="sm" disabled={busy} onClick={() => load(false)}>Show full output</Button>}
           {full !== undefined && <Button size="sm" variant="outline" onClick={() => setFull(undefined)}>Show preview</Button>}
@@ -131,7 +131,7 @@ export function ReportResults({ projectId, results }: { projectId: string; resul
         View the latest imported output for this finding. A service can have more than one result.
       </p>
       {results.map((r, i) => (
-        <div key={r.id} className="rounded border border-border px-3">
+        <div key={r.id} className="rounded-sm border border-border px-3">
           <button type="button" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? "" : r.id)}
             className="flex w-full items-center justify-between py-2 text-left text-sm">
             <span className="break-all">

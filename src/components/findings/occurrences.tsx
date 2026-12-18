@@ -51,7 +51,7 @@ export function Occurrences({ projectId, findingId, rows, selected, review }: Pr
           {counts.map(c => (
             <button key={c.status} type="button" aria-pressed={status === c.status}
               onClick={() => { setStatus(status === c.status ? "" : c.status); setPage(0); }}
-              className={cn("rounded border text-xs px-2 py-1", statusStyle(c.status).badge,
+              className={cn("rounded-sm border text-xs px-2 py-1", statusStyle(c.status).badge,
                 status === c.status && "ring-1 ring-brass")}>
               {c.count} {formatFindingLabel(c.status)}
             </button>

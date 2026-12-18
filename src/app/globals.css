@@ -1,6 +1,7 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "tw-animate-css";
+@config "../../tailwind.config.ts";
+@custom-variant dark (&:is(.dark *));
 
 @layer base {
   :root {
@@ -82,6 +83,19 @@
   .text-balance {
     text-wrap: balance;
   }
+}
+
+@keyframes project-card-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.project-card-enter {
+  animation: project-card-enter 0.3s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-card-enter { animation: none; }
 }
 
 input[type="number"][name="port"] {

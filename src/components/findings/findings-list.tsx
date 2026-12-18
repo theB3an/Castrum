@@ -390,7 +390,7 @@ export function FindingsList({
                 <th className="px-3 py-3 w-10">
                   <input
                     type="checkbox"
-                    className="h-3.5 w-3.5 rounded border-border accent-[hsl(var(--primary))]"
+                    className="h-3.5 w-3.5 rounded-sm border-border accent-[hsl(var(--primary))]"
                     checked={allVisibleSelected}
                     ref={(el) => {
                       if (el) {
@@ -458,7 +458,7 @@ export function FindingsList({
                     <td className="px-3 py-3">
                       <input
                         type="checkbox"
-                        className="h-3.5 w-3.5 rounded border-border accent-[hsl(var(--primary))]"
+                        className="h-3.5 w-3.5 rounded-sm border-border accent-[hsl(var(--primary))]"
                         checked={isSelected}
                         onChange={() => toggleOne(finding.id)}
                         aria-label={`Select ${finding.title}`}
@@ -526,7 +526,7 @@ export function FindingsList({
                             <Link
                               key={host.id}
                               href={`/projects/${projectId}/hosts/${host.id}`}
-                              className="inline-flex items-center gap-1 rounded border border-border/70 bg-fort-800 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground hover:text-brass hover:border-brass/40 transition-colors"
+                              className="inline-flex items-center gap-1 rounded-sm border border-border/70 bg-fort-800 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground hover:text-brass hover:border-brass/40 transition-colors"
                               onClick={(e) => e.stopPropagation()}
                             >
                               {host.ip}
