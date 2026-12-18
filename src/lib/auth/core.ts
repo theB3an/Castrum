@@ -16,17 +16,8 @@ function duration(key: string, fallback: number, unit: number) {
 const idle = duration("AUTH_IDLE_TIMEOUT_MINUTES", 30, 60_000);
 const lifetime = duration("AUTH_SESSION_LIFETIME_HOURS", 24, hour);
 
-// Node 24.7 introduced argon2. The project also uses Node 22 type declarations.
-const { argon2 } = crypto as typeof crypto & {
-  argon2(
-    algorithm: "argon2id",
-    options: {
-      message: string; nonce: Buffer; parallelism: number;
-      tagLength: number; memory: number; passes: number;
-    },
-    callback: (error: Error | null, tag: Buffer) => void,
-  ): void;
-};
+// Node 24.7 introduced argon2.
+const { argon2 } = crypto;
 
 const params = { memory: 65536, passes: 3, parallelism: 1, tagLength: 32 };
 const prefix = `$argon2id$v=19$m=${params.memory},t=${params.passes},p=${params.parallelism}$`;

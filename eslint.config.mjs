@@ -7,15 +7,17 @@ import tseslint from "typescript-eslint";
 
 export default [
   ...tseslint.configs.recommended,
-  next.flatConfig.coreWebVitals,
   {
     plugins: {
       ...react.configs["recommended-typescript"].plugins,
+      "@next/next": next,
       "react-hooks": hooks,
       "import-x": importX,
       "jsx-a11y": a11y,
     },
     rules: {
+      ...next.configs.recommended.rules,
+      ...next.configs["core-web-vitals"].rules,
       "@eslint-react/no-missing-key": "error",
       "@eslint-react/no-direct-mutation-state": "error",
       "@eslint-react/jsx-no-comment-textnodes": "error",
