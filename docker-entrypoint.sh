@@ -41,8 +41,5 @@ fi
 
 castrum init
 
-echo "→ Ensuring evidence directory..."
-mkdir -p "${EVIDENCE_PATH:-/data/evidence}"
-
 echo "→ Starting Castrum on :${PORT:-3000}..."
 exec node server.js

@@ -34,8 +34,8 @@ suit most local installations once you've changed the database password.
 | `IMPORT_MAX_HOST_MCHARS` | `32` | Raise only if one XML host or text line exceeds the parser limit. Each unit is 1,048,576 characters. The worker has a 1 GiB memory limit. |
 
 Compose builds `DATABASE_URL` from the `POSTGRES_*` settings and keeps
-PostgreSQL internal. It sets `NODE_ENV` and `EVIDENCE_PATH` directly.
-You can leave those three entries alone.
+PostgreSQL internal. It sets `NODE_ENV` directly.
+You can leave those two entries alone.
 
 
 Build and start the app

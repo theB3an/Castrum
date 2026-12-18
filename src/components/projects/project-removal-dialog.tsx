@@ -64,7 +64,7 @@ export function ProjectRemovalDialog({ projectId, projectName, busy, mode, onSuc
           <DialogTitle>{label}?</DialogTitle>
           <DialogDescription className="break-words">
             This permanently removes all hosts, services, findings, reviews, notes,
-            linked credentials, evidence records, import history and staged reports from{" "}
+            linked credentials, import history and staged reports from{" "}
             <strong className="text-foreground">{projectName}</strong>, including manual entries.
             {" "}{deleting ? "The project itself will also be deleted." : "The project name and description will be kept."}
             {" "}Other projects are unaffected. This cannot be undone.

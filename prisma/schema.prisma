@@ -39,7 +39,6 @@ model Host {
   services    Service[]
   findings    FindingOccurrence[]
   credentials Credential[]
-  evidence    Evidence[]
 
   @@unique([projectId, ip])
   @@index([projectId])
@@ -87,7 +86,6 @@ model Finding {
   updatedAt DateTime @updatedAt
 
   hosts    FindingOccurrence[]
-  evidence Evidence[]
   notes    Note[]
 
   @@unique([projectId, pluginId])
@@ -121,25 +119,6 @@ model FindingService {
   service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
 
   @@id([findingId, serviceId])
-}
-
-model Evidence {
-  id        String   @id @default(cuid())
-  findingId String?
-  finding   Finding? @relation(fields: [findingId], references: [id], onDelete: Cascade)
-  hostId    String?
-  host      Host?    @relation(fields: [hostId], references: [id], onDelete: Cascade)
-
-  filename     String
-  originalName String
-  mimeType     String
-  size         Int
-  path         String // relative path on disk
-  caption      String?
-  createdAt    DateTime @default(now())
-
-  @@index([findingId])
-  @@index([hostId])
 }
 
 model Credential {

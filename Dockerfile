@@ -27,13 +27,13 @@ RUN npm run build:auth
 RUN npm run lint && npm run build:worker && ./node_modules/.bin/next build
 
 FROM base AS runner
-ENV NODE_ENV=production EVIDENCE_PATH=/data/evidence PORT=3000 HOSTNAME=0.0.0.0 HOME=/tmp
+ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 HOME=/tmp
 # The standalone app, worker and Prisma CLI run directly with Node.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
  && addgroup --system --gid 1001 nodejs \
  && adduser --system --uid 1001 -G nodejs nextjs \
- && mkdir -p /data/imports /data/evidence /app/.next/cache \
- && chown nextjs:nodejs /data/imports /data/evidence /app/.next/cache
+ && mkdir -p /data/imports /app/.next/cache \
+ && chown nextjs:nodejs /data/imports /app/.next/cache
 
 COPY --from=migrate /app/node_modules /opt/migrate/node_modules
 COPY --from=builder /app/.next/standalone ./
