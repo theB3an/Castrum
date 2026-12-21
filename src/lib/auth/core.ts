@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import type { Prisma, Session, User } from "@prisma/client";
 import { prisma } from "../prisma";
 
-const username = "castrum";
+const initialUsername = "castrum";
 const hour = 3_600_000;
 
 function duration(key: string, fallback: number, unit: number) {
@@ -94,8 +94,7 @@ async function lockUser(tx: Prisma.TransactionClient, user: User) {
 }
 
 export async function login(name: string, password: string) {
-  if (name !== username) return null;
-  const user = await prisma.user.findUnique({ where: { username } });
+  const user = await prisma.user.findUnique({ where: { username: name } });
   if (!user || !await matches(user.passwordHash, password)) return null;
 
   return prisma.$transaction(async tx => {
@@ -123,9 +122,9 @@ export async function lookup(token: string) {
   if (!token) return null;
   const row = await prisma.session.findUnique({
     where: active(token),
-    include: { user: { select: { temporaryExpiresAt: true } } },
+    include: { user: { select: { username: true, temporaryExpiresAt: true } } },
   });
-  return row ? { ...info(token, row, row.user.temporaryExpiresAt !== null), userId: row.userId } : null;
+  return row ? { ...info(token, row, row.user.temporaryExpiresAt !== null), userId: row.userId, username: row.user.username } : null;
 }
 
 export async function touch(token: string) {
@@ -177,23 +176,38 @@ export async function logout(token: string, all: boolean) {
   });
 }
 
-// Called only by the container entrypoint and local recovery command.
-export async function provision(reset: boolean) {
-  if (!reset && await prisma.user.findUnique({ where: { username } })) return null;
+export const validUsername = (value: string) => /^[a-z][a-z0-9._-]{2,31}$/.test(value);
+
+function temporaryCredentials() {
   const password = crypto.randomBytes(15).toString("base64url");
-  const data = {
-    passwordHash: await hashPassword(password),
-    temporaryExpiresAt: new Date(Date.now() + 24 * hour),
-  };
-  if (reset) {
-    await prisma.$transaction(async tx => {
-      const user = await tx.user.update({ where: { username }, data });
-      await tx.agentToken.updateMany({ where: { agent: { ownerId: user.id }, revokedAt: null }, data: { revokedAt: new Date() } });
-      await tx.session.deleteMany({ where: { userId: user.id } });
-    });
-  } else {
-    const created = await prisma.user.createMany({ data: [{ username, ...data }], skipDuplicates: true });
-    if (!created.count) return null;
+  return { password, expiresAt: new Date(Date.now() + 24 * hour) };
+}
+
+export async function createAccount(username: string) {
+  if (!validUsername(username)) return { error: "Use 3 to 32 lowercase letters, numbers, dots, hyphens or underscores; start with a letter." };
+  const { password, expiresAt } = temporaryCredentials();
+  const created = await prisma.user.createMany({
+    data: [{ username, passwordHash: await hashPassword(password), temporaryExpiresAt: expiresAt }],
+    skipDuplicates: true,
+  });
+  return created.count ? { username, password } : { error: "That username is already in use." };
+}
+
+// Called only by the container entrypoint and local recovery command.
+export async function provision(reset: boolean, username = initialUsername) {
+  if (!reset) {
+    if (await prisma.user.findUnique({ where: { username } })) return null;
+    const result = await createAccount(username);
+    return result.username && result.password ? { username: result.username, password: result.password } : null;
   }
+  if (!validUsername(username)) throw new Error("Invalid username.");
+  if (!await prisma.user.findUnique({ where: { username } })) throw new Error("Unknown username.");
+  const { password, expiresAt } = temporaryCredentials();
+  const data = { passwordHash: await hashPassword(password), temporaryExpiresAt: expiresAt };
+  await prisma.$transaction(async tx => {
+    const user = await tx.user.update({ where: { username }, data });
+    await tx.agentToken.updateMany({ where: { agent: { ownerId: user.id }, revokedAt: null }, data: { revokedAt: new Date() } });
+    await tx.session.deleteMany({ where: { userId: user.id } });
+  });
   return { username, password };
 }

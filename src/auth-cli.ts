@@ -6,15 +6,17 @@ import { prisma } from "./lib/prisma";
 async function main() {
   const action = process.argv[2];
   if (action === "agent") return manageAgents(process.argv.slice(3));
-  if (action !== "init" && action !== "reset-password") {
-    throw new CommandError("Usage: castrum reset-password");
+  const username = process.argv[3];
+  if ((action !== "init" && action !== "reset-password") ||
+      (action === "init" && username) || process.argv.length > 4) {
+    throw new CommandError("Usage: castrum reset-password [username]");
   }
-  const credentials = await provision(action === "reset-password");
+  const credentials = await provision(action === "reset-password", username);
   if (!credentials) return;
   const separator = "#".repeat(64);
   if (action === "init") console.log(separator);
   console.log(action === "init"
-    ? "Castrum — Initial Administrator Credentials"
+    ? "Castrum — Initial Credentials"
     : "Castrum — Password Recovery. All sessions and agent tokens revoked.");
   console.log(`Username: ${credentials.username}`);
   console.log(`Temporary password: ${credentials.password}`);

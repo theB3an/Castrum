@@ -1,4 +1,4 @@
-import { matchesMcpOrigin, mcpOrigin } from "./config";
+import { configuredMcpOrigin, matchesMcpOrigin, mcpOrigin } from "./config";
 import { authenticateAgent, type AgentAccess } from "./credentials";
 import { diagnostics, type Diagnostics } from "./diagnostics";
 
@@ -12,8 +12,8 @@ export async function handleAgentRequest(request: Request, endpoint: "mcp" | "up
     if (status === 405) headers.set("Allow", "POST");
     return new Response(null, { status, headers });
   }
-  const expected = mcpOrigin();
-  if (!expected) return reject(404, process.env.MCP_ENABLED === "true" ? "invalid_config" : "disabled");
+  const expected = await mcpOrigin();
+  if (!expected) return reject(404, configuredMcpOrigin() ? "disabled" : "invalid_config");
   if (!matchesMcpOrigin(request, expected)) return reject(403, "origin_mismatch");
   // Streamable HTTP clients can probe GET for an optional event stream.
   if (request.method !== "POST") return reject(405, "method_not_allowed");

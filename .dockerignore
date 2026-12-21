@@ -6,7 +6,6 @@
 !prisma.config.ts
 !public/
 !src/
-!eslint.config.mjs
 !next.config.ts
 !postcss.config.mjs
 !tailwind.config.ts

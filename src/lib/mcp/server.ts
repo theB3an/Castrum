@@ -216,9 +216,9 @@ export async function serveMcp(request: Request, access: AgentAccess, trace: Dia
     registerTool("get_import_upload", {
       description: "Get the raw HTTP upload endpoint for a larger nmap or Nessus file. Use the same agent bearer token used for MCP, and send the file bytes as the request body.",
       inputSchema: { projectId }, annotations,
-    }, ({ projectId }) => {
+    }, async ({ projectId }) => {
       if (access.kind !== "projects" || !access.projectIds.has(projectId)) return failure("Project not found.");
-      const origin = mcpOrigin();
+      const origin = await mcpOrigin();
       if (!origin) return failure("MCP is disabled.");
       return text({ url: `${origin.origin}/api/agent-imports/${encodeURIComponent(projectId)}`,
         method: "POST", auth: "Authorization: Bearer <same agent token used for MCP>",
