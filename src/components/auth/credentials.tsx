@@ -112,7 +112,6 @@ export function CredentialsForm({ mode }: { mode: Mode }) {
         </>
       ) : (
         <>
-          <input type="hidden" name="username" value="castrum" autoComplete="username" />
           {mode === "account" && <PasswordField name="current" label="Current password" />}
           <div className="space-y-2">
             <PasswordField name="next" label="New password" />
@@ -131,7 +130,7 @@ export function CredentialsForm({ mode }: { mode: Mode }) {
   );
 }
 
-export function SignInPanel({ mode }: { mode: "login" | "setup" }) {
+export function SignInPanel({ mode, username }: { mode: "login" | "setup"; username?: string }) {
   return (
     <main className="flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm animate-slide-up space-y-7 rounded-xl border bg-card p-6 shadow-xl sm:p-8">
@@ -147,7 +146,7 @@ export function SignInPanel({ mode }: { mode: "login" | "setup" }) {
           </h1>
           {mode === "setup" && (
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Replace the temporary password for <span className="font-mono text-foreground">castrum</span> to access your projects.
+              Replace the temporary password for <span className="font-mono text-foreground">{username}</span> to access your projects.
             </p>
           )}
         </div>

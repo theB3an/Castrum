@@ -5,7 +5,7 @@ import { signOut } from "@/components/auth/client";
 import Link from "next/link";
 import { AccountLink, useProjectContext } from "./account-link";
 import { ProjectNav } from "./project-nav";
-import { Shield, ChevronDown, FolderKanban, UserRound, Bot, History, Settings, LogOut } from "lucide-react";
+import { Shield, ChevronDown, FolderKanban, UserRound, UsersRound, Bot, History, Settings, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
@@ -22,7 +22,7 @@ export type ProjectSummary = {
   name: string;
 };
 
-export function TopBar({ projects }: { projects: ProjectSummary[] }) {
+export function TopBar({ projects, username }: { projects: ProjectSummary[]; username: string }) {
   const { inAccount, selected } = useProjectContext();
   const current = projects.find(project => project.id === selected);
 
@@ -97,7 +97,7 @@ export function TopBar({ projects }: { projects: ProjectSummary[] }) {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" aria-label="Account menu" className="shrink-0">
                 <UserRound className="text-brass" />
-                <span className="hidden sm:inline">castrum</span>
+                <span className="hidden sm:inline max-w-32 truncate">{username}</span>
                 <ChevronDown className="opacity-60" />
               </Button>
             </DropdownMenuTrigger>
@@ -110,6 +110,9 @@ export function TopBar({ projects }: { projects: ProjectSummary[] }) {
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <AccountLink href="/account/agents" className="cursor-pointer"><Bot />Agents</AccountLink>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <AccountLink href="/account/users" className="cursor-pointer"><UsersRound />Users</AccountLink>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem className="cursor-pointer" onSelect={() => void signOut()}>

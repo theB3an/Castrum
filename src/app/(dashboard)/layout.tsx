@@ -9,7 +9,7 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  await requireSession();
+  const session = await requireSession();
   const projects = await getProjects();
   const projectSummaries = projects.map((p) => ({
     id: p.id,
@@ -18,7 +18,7 @@ export default async function DashboardLayout({
 
   return (
     <div className="relative min-h-screen flex flex-col">
-      <TopBar projects={projectSummaries} />
+      <TopBar projects={projectSummaries} username={session.username} />
       <main className="flex-1">{children}</main>
     </div>
   );
