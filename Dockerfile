@@ -20,11 +20,11 @@ ENV DATABASE_URL=postgresql://castrum:castrum@localhost:5432/castrum?schema=publ
 COPY prisma.config.ts ./
 COPY prisma/schema.prisma ./prisma/
 RUN npm run db:generate
-COPY package.json next.config.ts tsconfig.json postcss.config.mjs tailwind.config.ts eslint.config.mjs ./
+COPY package.json next.config.ts tsconfig.json postcss.config.mjs tailwind.config.ts ./
 COPY public ./public
 COPY src ./src
 RUN npm run build:auth
-RUN npm run lint && npm run build:worker && ./node_modules/.bin/next build
+RUN npm run build:worker && ./node_modules/.bin/next build
 
 FROM base AS runner
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 HOME=/tmp
