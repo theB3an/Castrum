@@ -288,3 +288,8 @@ model UserChange {
 
   @@index([userId, createdAt])
 }
+
+model AppSettings {
+  id         Int     @id @default(1)
+  mcpEnabled Boolean @default(false)
+}
