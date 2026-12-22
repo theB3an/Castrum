@@ -242,8 +242,12 @@ export async function serveMcp(request: Request, access: AgentAccess, trace: Dia
       add_host: "Add a host to an assigned project.",
       update_host_details: "Update selected host fields. Pass expectedUpdatedAt from get_host_details.",
       update_service_details: "Update selected service fields. Pass expectedUpdatedAt from get_service_details.",
+      delete_finding: "Permanently delete a finding and its linked reviews and report results. Read it first, then pass its updatedAt and confirm true.",
+      delete_host: "Permanently delete a host and its linked services and finding reviews. Read it first, then pass its updatedAt and confirm true.",
+      delete_service: "Permanently delete a service and its finding links. Read it first, then pass its host ID and updatedAt and confirm true.",
     } as const;
     const writeAnnotations = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+    const deleteAnnotations = { readOnlyHint: false, destructiveHint: true, openWorldHint: false };
     async function write(action: keyof typeof writeInputs, input: { projectId: string; [key: string]: unknown }) {
       const result = await executeWrite(access, action, input);
       return result.error ? failure(result.error) : text(result);
@@ -297,6 +301,15 @@ export async function serveMcp(request: Request, access: AgentAccess, trace: Dia
     registerTool("update_service_details", {
       description: writeDescriptions.update_service_details, inputSchema: writeInputs.update_service_details, annotations: writeAnnotations,
     }, args => write("update_service_details", args));
+    registerTool("delete_finding", {
+      description: writeDescriptions.delete_finding, inputSchema: writeInputs.delete_finding, annotations: deleteAnnotations,
+    }, args => write("delete_finding", args));
+    registerTool("delete_host", {
+      description: writeDescriptions.delete_host, inputSchema: writeInputs.delete_host, annotations: deleteAnnotations,
+    }, args => write("delete_host", args));
+    registerTool("delete_service", {
+      description: writeDescriptions.delete_service, inputSchema: writeInputs.delete_service, annotations: deleteAnnotations,
+    }, args => write("delete_service", args));
   }
 
   const transport = new WebStandardStreamableHTTPServerTransport({
