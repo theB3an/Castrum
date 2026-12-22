@@ -3,7 +3,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { z } from "zod";
 import { readFindingDetails, readHostDetails, readServiceDetails, readReviewDetails, readServiceFindings, searchProject } from "../services/assessment-reads";
 import { readFindingHosts, readHostFindings, readHostServices, readHostsByPort } from "../services/asset-queries";
-import { HOST_STATUSES } from "../host-meta";
+import { HOST_STATUSES, SERVICE_PROTOCOLS } from "../host-meta";
 import { readFindingQueue, readHostQueue, readServiceQueue } from "../services/review-queues";
 import { FINDING_SEVERITIES, FINDING_STATUSES } from "../finding-meta";
 import { IMPORT_STATUSES, readImportPage } from "../services/import-history";
@@ -120,10 +120,10 @@ export async function serveMcp(request: Request, access: AgentAccess, trace: Dia
   }, ({ projectId, ...options }) => report(() => readServiceQueue(prisma, access, projectId, options)));
 
   registerTool("find_hosts_by_port", {
-    description: "Find hosts in an assigned project with a service on a given port. Returns host address, hostname, service and workflow status. Filter by TCP or UDP if needed.",
+    description: "Find hosts in an assigned project with a service on a given port. Returns host address, hostname, service and workflow status. Filter by TCP, UDP or SCTP if needed.",
     inputSchema: z.strictObject({
       projectId, port: z.number().int().min(0).max(65535),
-      protocol: z.enum(["tcp", "udp"]).optional(), ...pagination,
+      protocol: z.enum(SERVICE_PROTOCOLS).optional(), ...pagination,
     }),
     annotations,
   }, ({ projectId, port, protocol, ...page }) =>

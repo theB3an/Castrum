@@ -22,6 +22,10 @@ fi
 if [ "${1:-}" = "worker" ]; then
   exec node worker.cjs
 fi
+if [ "${1:-}" = "cli" ]; then
+  shift
+  exec node auth-cli.cjs "$@"
+fi
 
 prisma_cli=/opt/schema-cli/node_modules/.bin/prisma
 

@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
+import { isServiceProtocol, type ServiceProtocol } from "../host-meta";
 import { mergeServiceDetails, type ServiceDetails } from "./service-details";
 import type { ImportFileResult } from "./types";
 import type { ParsedNessusHost } from "../parsers/nessus";
@@ -45,10 +46,10 @@ async function upsertHostShell(
 async function upsertService(
   prisma: Prisma.TransactionClient,
   hostId: string,
-  data: ServiceDetails & { port: number; protocol: string },
+  data: ServiceDetails & { port: number; protocol: ServiceProtocol },
   source: ImportFileResult["format"]
 ): Promise<{ id: string; created: boolean }> {
-  const protocol = data.protocol.toLowerCase() === "udp" ? "udp" : "tcp";
+  const protocol = data.protocol;
   const existing = await prisma.service.findUnique({
     where: {
       hostId_port_protocol: {
@@ -100,8 +101,14 @@ export async function writer(tx: Prisma.TransactionClient, projectId: string, st
     else stats.hostsUpdated++;
     const services = new Map<string, string>();
     for (const service of host.services) {
-      const row = await upsertService(tx, hostId, service, stats.format);
-      services.set(service.port + "/" + service.protocol, row.id);
+      const protocol = service.protocol.toLowerCase();
+      if (!isServiceProtocol(protocol)) {
+        const warning = "Skipped scan entries that are not TCP, UDP or SCTP port services.";
+        if (!stats.warnings.includes(warning)) stats.warnings.push(warning);
+        continue;
+      }
+      const row = await upsertService(tx, hostId, { ...service, protocol }, stats.format);
+      services.set(service.port + "/" + protocol, row.id);
       if (row.created) stats.servicesCreated++;
       else stats.servicesUpdated++;
     }

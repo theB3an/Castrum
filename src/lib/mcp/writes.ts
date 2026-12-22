@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../prisma";
 import { FINDING_SEVERITIES, FINDING_STATUSES } from "../finding-meta";
-import { HOST_STATUSES } from "../host-meta";
+import { HOST_STATUSES, SERVICE_PROTOCOLS } from "../host-meta";
 import type { AgentAccess } from "./credentials";
 
 const id = z.string().trim().min(1).max(128);
@@ -22,7 +22,7 @@ export const writeInputs = {
     note: notes.max(20000) }),
   set_occurrence_status: z.strictObject({ projectId: id, findingId: id, hostId: id, status: reviewStatus }),
   add_service: z.strictObject({ projectId: id, hostId: id, port: z.number().int().min(0).max(65535),
-    protocol: z.enum(["tcp", "udp"]).default("tcp"), serviceName: z.string().max(120).optional(),
+    protocol: z.enum(SERVICE_PROTOCOLS).default("tcp"), serviceName: z.string().max(120).optional(),
     product: z.string().max(255).optional(), version: z.string().max(120).optional() }),
   set_service_status: z.strictObject({ projectId: id, hostId: id, serviceId: id, status: serviceStatus }),
   set_host_status: z.strictObject({ projectId: id, hostId: id, status: z.string().trim().min(1).max(64) }),

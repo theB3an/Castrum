@@ -39,6 +39,7 @@ import {
 } from "@/lib/actions/services";
 import { cn } from "@/lib/utils";
 import { selectClassName } from "@/components/hosts/host-form-fields";
+import { SERVICE_PROTOCOLS, type ServiceProtocol } from "@/lib/host-meta";
 
 type SortKey = "port" | "name" | "protocol" | "hosts";
 type SortDir = "asc" | "desc";
@@ -74,7 +75,7 @@ export function ServicesList({
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [protocolFilter, setProtocolFilter] = useState<"all" | "tcp" | "udp">(
+  const [protocolFilter, setProtocolFilter] = useState<"all" | ServiceProtocol>(
     "all"
   );
   const [sortKey, setSortKey] = useState<SortKey>("port");
@@ -283,14 +284,13 @@ export function ServicesList({
             <select
               value={protocolFilter}
               onChange={(e) =>
-                setProtocolFilter(e.target.value as "all" | "tcp" | "udp")
+                setProtocolFilter(e.target.value as "all" | ServiceProtocol)
               }
               className={cn(selectClassName, "h-9 w-auto min-w-[7rem]")}
               aria-label="Filter by protocol"
             >
               <option value="all">All protocols</option>
-              <option value="tcp">tcp</option>
-              <option value="udp">udp</option>
+              {SERVICE_PROTOCOLS.map(protocol => <option key={protocol} value={protocol}>{protocol}</option>)}
             </select>
 
             {activeFilterCount > 0 && (

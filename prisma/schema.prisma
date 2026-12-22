@@ -50,7 +50,7 @@ model Service {
   host   Host   @relation(fields: [hostId], references: [id], onDelete: Cascade)
 
   port        Int
-  protocol    String // tcp / udp
+  protocol    String // tcp / udp / sctp
   serviceName String?
   product     String?
   version     String?

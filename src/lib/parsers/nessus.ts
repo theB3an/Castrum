@@ -4,6 +4,7 @@
 
 import { SaxesParser } from "saxes";
 import { knownValue, mergeServiceDetails, type ServiceDetails } from "../imports/service-details";
+import { isServiceProtocol } from "../host-meta";
 import type { FindingSeverity } from "@/lib/finding-meta";
 
 export type ParsedNessusService = ServiceDetails & {
@@ -190,8 +191,7 @@ export function parseNessusXml(xml: string): NessusParseResult {
     if (depth === 4 && name === "ReportItem") {
       const f = finding(item, fields);
       const protocol = (f.protocol || "tcp").toLowerCase();
-      if (f.port &&
-          (protocol === "tcp" || protocol === "udp")) {
+      if (f.port && isServiceProtocol(protocol)) {
         const key = f.port + "/" + protocol;
         const details = {
           serviceName: serviceField(item, fields, "svc_name", "service_name"),

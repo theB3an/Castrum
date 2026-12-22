@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createHost, type HostActionState } from "@/lib/actions/hosts";
+import { SERVICE_PROTOCOLS } from "@/lib/host-meta";
 import {
   HostCoreFields,
   selectClassName,
@@ -107,8 +108,7 @@ export function CreateHostDialog({
                     disabled={pending}
                     className={selectClassName}
                   >
-                    <option value="tcp">tcp</option>
-                    <option value="udp">udp</option>
+                    {SERVICE_PROTOCOLS.map(protocol => <option key={protocol} value={protocol}>{protocol}</option>)}
                   </select>
                 </div>
                 <div className="grid gap-2">

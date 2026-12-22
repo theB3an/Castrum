@@ -43,7 +43,7 @@ COPY --from=builder /app/node_modules/@prisma/driver-adapter-utils ./node_module
 COPY --from=builder /app/node_modules/@prisma/debug ./node_modules/@prisma/debug
 COPY --from=builder /app/build/worker.cjs ./worker.cjs
 COPY --from=builder /app/build/auth-cli.cjs ./auth-cli.cjs
-RUN printf '#!/bin/sh\nexec node /app/auth-cli.cjs "$@"\n' > /usr/local/bin/castrum && chmod +x /usr/local/bin/castrum
+RUN printf '#!/bin/sh\nexec sh /app/docker-entrypoint.sh cli "$@"\n' > /usr/local/bin/castrum && chmod +x /usr/local/bin/castrum
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
 COPY prisma ./prisma
