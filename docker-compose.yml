@@ -30,7 +30,9 @@ services:
       MCP_ORIGIN: ${MCP_ORIGIN:-http://127.0.0.1:3000}
       IMPORT_PATH: /data/imports
       IMPORT_MAX_MB: ${IMPORT_MAX_MB:-1024}
-      DATABASE_URL: &database_url postgresql://${POSTGRES_USER:-castrum}:${POSTGRES_PASSWORD:-castrum}@db:5432/${POSTGRES_DB:-castrum}?schema=public
+      POSTGRES_USER: ${POSTGRES_USER:-castrum}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-castrum}
+      POSTGRES_DB: ${POSTGRES_DB:-castrum}
       NODE_ENV: production
     volumes:
       - import18_data:/data/imports
@@ -48,10 +50,12 @@ services:
   worker:
     image: castrum:local
     pull_policy: never
-    entrypoint: ["node", "worker.cjs"]
+    entrypoint: ["sh", "./docker-entrypoint.sh", "worker"]
     restart: unless-stopped
     environment:
-      DATABASE_URL: *database_url
+      POSTGRES_USER: ${POSTGRES_USER:-castrum}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-castrum}
+      POSTGRES_DB: ${POSTGRES_DB:-castrum}
       IMPORT_MAX_HOST_MCHARS: ${IMPORT_MAX_HOST_MCHARS:-32}
       IMPORT_PATH: /data/imports
     volumes:

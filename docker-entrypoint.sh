@@ -5,6 +5,24 @@ set -e
 export HOME="${HOME:-/tmp}"
 export npm_config_cache="${npm_config_cache:-/tmp/.npm}"
 cd /app
+
+# Compose passes the raw password to each container. Encode credentials before
+# building the URL so punctuation cannot change its host, path or query.
+if [ -n "${POSTGRES_PASSWORD+x}" ]; then
+  DATABASE_URL="$(node <<'NODE'
+const { POSTGRES_USER = "castrum", POSTGRES_PASSWORD, POSTGRES_DB = "castrum" } = process.env;
+const encode = value => encodeURIComponent(value).replace(/[!'()*]/g,
+  char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
+process.stdout.write(`postgresql://${encode(POSTGRES_USER)}:${encode(POSTGRES_PASSWORD)}@db:5432/${encode(POSTGRES_DB)}?schema=public`);
+NODE
+)"
+  export DATABASE_URL
+fi
+
+if [ "${1:-}" = "worker" ]; then
+  exec node worker.cjs
+fi
+
 prisma_cli=/opt/schema-cli/node_modules/.bin/prisma
 
 echo "→ Waiting for database..."
