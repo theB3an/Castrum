@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import type { ServiceProtocol } from "../host-meta";
 import { canReadProject, validId, type ProjectAccess } from "./project-access";
 
 type Page = { limit: number; offset: number };
@@ -8,7 +9,7 @@ export async function readHostsByPort(
   access: ProjectAccess,
   projectId: string,
   port: number,
-  protocol: "tcp" | "udp" | undefined,
+  protocol: ServiceProtocol | undefined,
   { limit, offset }: Page
 ) {
   if (!canReadProject(access, projectId)) return null;

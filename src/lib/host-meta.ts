@@ -68,7 +68,12 @@ export function hostColorStyle(color: string | null | undefined) {
   return HOST_COLOR_STYLES.slate;
 }
 
-export const SERVICE_PROTOCOLS = ["tcp", "udp"] as const;
+export const SERVICE_PROTOCOLS = ["tcp", "udp", "sctp"] as const;
+export type ServiceProtocol = (typeof SERVICE_PROTOCOLS)[number];
+
+export function isServiceProtocol(value: string): value is ServiceProtocol {
+  return SERVICE_PROTOCOLS.includes(value as ServiceProtocol);
+}
 
 export function parseTags(raw: string | null | undefined): string[] {
   if (!raw) return [];

@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     template: "%s · Castrum",
   },
   description:
-    "Pentest organization & validation command center — hosts, findings, evidence, workflow.",
+    "Pentest organization & validation command center — hosts, services, findings, workflow.",
 };
 
 export default function RootLayout({

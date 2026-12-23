@@ -50,7 +50,7 @@ export function SeverityMultiFilter({
           type="button"
           className={cn(
             "inline-flex h-9 items-center gap-1.5 rounded-md border border-input bg-fort-800 px-3 text-sm",
-            "hover:border-brass/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass/40",
+            "hover:border-brass/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brass/40",
             !allSelected && "border-brass/40 bg-brass/10 text-brass"
           )}
           aria-label="Filter by severity"

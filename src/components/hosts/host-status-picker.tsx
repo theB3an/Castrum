@@ -84,7 +84,7 @@ function StatusPicker({ status, size = "default", className, label, save }:
             title="Change status"
             aria-label={`${label} status: ${formatStatusLabel(display)}`}
             className={cn(
-              "group inline-flex items-center gap-1 rounded-md outline-none",
+              "group inline-flex items-center gap-1 rounded-md outline-hidden",
               "focus-visible:ring-2 focus-visible:ring-brass/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
               "disabled:opacity-60"
             )}

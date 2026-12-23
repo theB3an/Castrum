@@ -65,8 +65,7 @@ export function DeleteHostButton({
             <span className="font-medium text-foreground font-mono">
               {hostLabel}
             </span>{" "}
-            and its services, credentials, and host-linked evidence. This cannot
-            be undone.
+            and its services and credentials. This cannot be undone.
           </DialogDescription>
         </DialogHeader>
         {error && <p className="text-sm text-destructive">{error}</p>}

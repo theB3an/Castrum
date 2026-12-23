@@ -3,7 +3,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { z } from "zod";
 import { readFindingDetails, readHostDetails, readServiceDetails, readReviewDetails, readServiceFindings, searchProject } from "../services/assessment-reads";
 import { readFindingHosts, readHostFindings, readHostServices, readHostsByPort } from "../services/asset-queries";
-import { HOST_STATUSES } from "../host-meta";
+import { HOST_STATUSES, SERVICE_PROTOCOLS } from "../host-meta";
 import { readFindingQueue, readHostQueue, readServiceQueue } from "../services/review-queues";
 import { FINDING_SEVERITIES, FINDING_STATUSES } from "../finding-meta";
 import { IMPORT_STATUSES, readImportPage } from "../services/import-history";
@@ -52,7 +52,7 @@ async function report(load: () => Promise<unknown>) {
 
 // Each stateless request gets a fresh server closed over its own grants.
 export async function serveMcp(request: Request, access: AgentAccess, trace: Diagnostics) {
-  const server = new McpServer({ name: "castrum", version: "0.1.0-alpha.3" });
+  const server = new McpServer({ name: "castrum", version: "0.1.0-beta.1" });
   const registered = new Set<string>();
   const registerTool: McpServer["registerTool"] = (name, config, handler) => {
     registered.add(name);
@@ -120,10 +120,10 @@ export async function serveMcp(request: Request, access: AgentAccess, trace: Dia
   }, ({ projectId, ...options }) => report(() => readServiceQueue(prisma, access, projectId, options)));
 
   registerTool("find_hosts_by_port", {
-    description: "Find hosts in an assigned project with a service on a given port. Returns host address, hostname, service and workflow status. Filter by TCP or UDP if needed.",
+    description: "Find hosts in an assigned project with a service on a given port. Returns host address, hostname, service and workflow status. Filter by TCP, UDP or SCTP if needed.",
     inputSchema: z.strictObject({
       projectId, port: z.number().int().min(0).max(65535),
-      protocol: z.enum(["tcp", "udp"]).optional(), ...pagination,
+      protocol: z.enum(SERVICE_PROTOCOLS).optional(), ...pagination,
     }),
     annotations,
   }, ({ projectId, port, protocol, ...page }) =>
@@ -216,9 +216,9 @@ export async function serveMcp(request: Request, access: AgentAccess, trace: Dia
     registerTool("get_import_upload", {
       description: "Get the raw HTTP upload endpoint for a larger nmap or Nessus file. Use the same agent bearer token used for MCP, and send the file bytes as the request body.",
       inputSchema: { projectId }, annotations,
-    }, ({ projectId }) => {
+    }, async ({ projectId }) => {
       if (access.kind !== "projects" || !access.projectIds.has(projectId)) return failure("Project not found.");
-      const origin = mcpOrigin();
+      const origin = await mcpOrigin();
       if (!origin) return failure("MCP is disabled.");
       return text({ url: `${origin.origin}/api/agent-imports/${encodeURIComponent(projectId)}`,
         method: "POST", auth: "Authorization: Bearer <same agent token used for MCP>",
@@ -242,8 +242,12 @@ export async function serveMcp(request: Request, access: AgentAccess, trace: Dia
       add_host: "Add a host to an assigned project.",
       update_host_details: "Update selected host fields. Pass expectedUpdatedAt from get_host_details.",
       update_service_details: "Update selected service fields. Pass expectedUpdatedAt from get_service_details.",
+      delete_finding: "Permanently delete a finding and its linked reviews and report results. Read it first, then pass its updatedAt and confirm true.",
+      delete_host: "Permanently delete a host and its linked services and finding reviews. Read it first, then pass its updatedAt and confirm true.",
+      delete_service: "Permanently delete a service and its finding links. Read it first, then pass its host ID and updatedAt and confirm true.",
     } as const;
     const writeAnnotations = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+    const deleteAnnotations = { readOnlyHint: false, destructiveHint: true, openWorldHint: false };
     async function write(action: keyof typeof writeInputs, input: { projectId: string; [key: string]: unknown }) {
       const result = await executeWrite(access, action, input);
       return result.error ? failure(result.error) : text(result);
@@ -297,6 +301,15 @@ export async function serveMcp(request: Request, access: AgentAccess, trace: Dia
     registerTool("update_service_details", {
       description: writeDescriptions.update_service_details, inputSchema: writeInputs.update_service_details, annotations: writeAnnotations,
     }, args => write("update_service_details", args));
+    registerTool("delete_finding", {
+      description: writeDescriptions.delete_finding, inputSchema: writeInputs.delete_finding, annotations: deleteAnnotations,
+    }, args => write("delete_finding", args));
+    registerTool("delete_host", {
+      description: writeDescriptions.delete_host, inputSchema: writeInputs.delete_host, annotations: deleteAnnotations,
+    }, args => write("delete_host", args));
+    registerTool("delete_service", {
+      description: writeDescriptions.delete_service, inputSchema: writeInputs.delete_service, annotations: deleteAnnotations,
+    }, args => write("delete_service", args));
   }
 
   const transport = new WebStandardStreamableHTTPServerTransport({

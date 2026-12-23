@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../prisma";
 import { FINDING_SEVERITIES, FINDING_STATUSES } from "../finding-meta";
-import { HOST_STATUSES } from "../host-meta";
+import { HOST_STATUSES, SERVICE_PROTOCOLS } from "../host-meta";
 import type { AgentAccess } from "./credentials";
 
 const id = z.string().trim().min(1).max(128);
@@ -22,7 +22,7 @@ export const writeInputs = {
     note: notes.max(20000) }),
   set_occurrence_status: z.strictObject({ projectId: id, findingId: id, hostId: id, status: reviewStatus }),
   add_service: z.strictObject({ projectId: id, hostId: id, port: z.number().int().min(0).max(65535),
-    protocol: z.enum(["tcp", "udp"]).default("tcp"), serviceName: z.string().max(120).optional(),
+    protocol: z.enum(SERVICE_PROTOCOLS).default("tcp"), serviceName: z.string().max(120).optional(),
     product: z.string().max(255).optional(), version: z.string().max(120).optional() }),
   set_service_status: z.strictObject({ projectId: id, hostId: id, serviceId: id, status: serviceStatus }),
   set_host_status: z.strictObject({ projectId: id, hostId: id, status: z.string().trim().min(1).max(64) }),
@@ -43,6 +43,12 @@ export const writeInputs = {
   update_service_details: z.strictObject({ projectId: id, serviceId: id, expectedUpdatedAt: z.iso.datetime(),
     serviceName: z.string().max(120).nullable().optional(), product: z.string().max(255).nullable().optional(),
     version: z.string().max(120).nullable().optional(), banner: z.string().max(4000).nullable().optional() }),
+  delete_finding: z.strictObject({ projectId: id, findingId: id,
+    expectedUpdatedAt: z.iso.datetime(), confirm: z.literal(true) }),
+  delete_host: z.strictObject({ projectId: id, hostId: id,
+    expectedUpdatedAt: z.iso.datetime(), confirm: z.literal(true) }),
+  delete_service: z.strictObject({ projectId: id, hostId: id, serviceId: id,
+    expectedUpdatedAt: z.iso.datetime(), confirm: z.literal(true) }),
 };
 export type WriteTool = keyof typeof writeInputs;
 type Input = { projectId: string; [key: string]: unknown };
@@ -211,6 +217,25 @@ export async function executeWrite(access: AgentAccess, action: WriteTool, input
             updatedAt: new Date(Math.max(Date.now(), Date.parse(input.expectedUpdatedAt as string) + 1)) } });
         if (!changed.count) return { error: "Service not found or changed. Read it again before editing." };
         targetId = input.serviceId as string;
+      } else if (action === "delete_finding") {
+        if (input.confirm !== true) return { error: "Confirm deletion first." };
+        const changed = await tx.finding.deleteMany({ where: { id: input.findingId as string,
+          projectId: input.projectId, updatedAt: new Date(input.expectedUpdatedAt as string) } });
+        if (!changed.count) return { error: "Finding not found or changed. Read it again before deleting." };
+        targetId = input.findingId as string; fields = ["deleted"];
+      } else if (action === "delete_host") {
+        if (input.confirm !== true) return { error: "Confirm deletion first." };
+        const changed = await tx.host.deleteMany({ where: { id: input.hostId as string,
+          projectId: input.projectId, updatedAt: new Date(input.expectedUpdatedAt as string) } });
+        if (!changed.count) return { error: "Host not found or changed. Read it again before deleting." };
+        targetId = input.hostId as string; fields = ["deleted"];
+      } else if (action === "delete_service") {
+        if (input.confirm !== true) return { error: "Confirm deletion first." };
+        const changed = await tx.service.deleteMany({ where: { id: input.serviceId as string,
+          hostId: input.hostId as string, host: { projectId: input.projectId },
+          updatedAt: new Date(input.expectedUpdatedAt as string) } });
+        if (!changed.count) return { error: "Service not found or changed. Read it again before deleting." };
+        targetId = input.serviceId as string; fields = ["deleted"];
       }
       if (!fields.length) fields = ({
         set_finding_severity: ["severity"], add_finding: ["title", "severity", "description", "cvss", "references", "tags"],

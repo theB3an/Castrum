@@ -54,7 +54,7 @@ export function HostLinkPicker({
                 value={host.id}
                 defaultChecked={defaultSelected.includes(host.id)}
                 disabled={disabled}
-                className="h-3.5 w-3.5 rounded border-border accent-[hsl(var(--primary))]"
+                className="h-3.5 w-3.5 rounded-sm border-border accent-[hsl(var(--primary))]"
               />
               <span className="font-mono text-xs truncate">{label}</span>
             </label>

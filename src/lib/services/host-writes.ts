@@ -1,4 +1,5 @@
 import { logError } from "../log-error";
+import { SERVICE_PROTOCOLS } from "../host-meta";
 import { validId } from "./project-access";
 import { validWriteTarget, type WorkspaceWrite } from "./workspace-write";
 import { z } from "zod";
@@ -27,7 +28,7 @@ const hostSchema = z.object({
 
 const serviceSchema = z.object({
   port: z.coerce.number().int().min(0).max(65535),
-  protocol: z.enum(["tcp", "udp"]).default("tcp"),
+  protocol: z.enum(SERVICE_PROTOCOLS).default("tcp"),
   serviceName: z.string().max(120).optional().nullable(),
   product: z.string().max(255).optional().nullable(),
   version: z.string().max(120).optional().nullable(),

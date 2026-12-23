@@ -298,7 +298,7 @@ export function HostsList({ projectId, hosts }: Props) {
                 type="checkbox"
                 checked={hideNoServices}
                 onChange={(e) => setHideNoServices(e.target.checked)}
-                className="h-3.5 w-3.5 rounded border-border accent-[hsl(var(--primary))]"
+                className="h-3.5 w-3.5 rounded-sm border-border accent-[hsl(var(--primary))]"
               />
               <span className="whitespace-nowrap">
                 Hide no services

@@ -12,7 +12,7 @@ export default async function ChangePasswordPage() {
   return (
     <>
       <SessionMonitor />
-      <SignInPanel mode="setup" />
+      <SignInPanel mode="setup" username={session.username} />
     </>
   );
 }

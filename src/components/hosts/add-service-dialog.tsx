@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createService, type HostActionState } from "@/lib/actions/hosts";
 import { selectClassName } from "@/components/hosts/host-form-fields";
-import { HOST_STATUSES } from "@/lib/host-meta";
+import { HOST_STATUSES, SERVICE_PROTOCOLS } from "@/lib/host-meta";
 
 const initialState: HostActionState = {};
 
@@ -98,8 +98,7 @@ export function AddServiceDialog({
                   disabled={pending}
                   className={selectClassName}
                 >
-                  <option value="tcp">tcp</option>
-                  <option value="udp">udp</option>
+                  {SERVICE_PROTOCOLS.map(protocol => <option key={protocol} value={protocol}>{protocol}</option>)}
                 </select>
               </div>
               <div className="grid gap-2">

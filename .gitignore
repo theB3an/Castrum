@@ -66,7 +66,7 @@ id_ed25519
 *.xlsx
 *.sarif
 
-# Database files, dumps and archives. Keep Prisma migrations versioned.
+# Database files, dumps and archives
 *.db
 *.db-*
 *.sqlite
@@ -75,7 +75,6 @@ id_ed25519
 *.sqlite3-*
 *.dump
 *.sql
-!/prisma/migrations/*/migration.sql
 *.bak
 *.zip
 *.7z

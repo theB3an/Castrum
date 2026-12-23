@@ -61,7 +61,7 @@ export function DeleteFindingButton({
           <DialogDescription>
             Permanently delete{" "}
             <span className="font-medium text-foreground">{title}</span>? Host
-            links and attached evidence for this finding will also be removed.
+            links for this finding will also be removed.
           </DialogDescription>
         </DialogHeader>
         {error && <p className="text-sm text-destructive">{error}</p>}

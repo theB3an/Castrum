@@ -1,7 +1,4 @@
-"use client";
-
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { Server, Bug, ArrowRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -25,10 +22,9 @@ type ProjectCardProps = {
 
 export function ProjectCard({ project, index = 0, showDelete = false }: ProjectCardProps) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, delay: index * 0.05 }}
+    <div
+      className="project-card-enter"
+      style={{ animationDelay: `${index * 50}ms` }}
     >
       <Card className="flex h-full flex-col transition-all duration-200 hover:border-brass/35 hover:shadow-brass-sm bg-card/80">
         <Link href={`/projects/${project.id}`} className="block flex-1 group">
@@ -69,6 +65,6 @@ export function ProjectCard({ project, index = 0, showDelete = false }: ProjectC
           </div>
         )}
       </Card>
-    </motion.div>
+    </div>
   );
 }

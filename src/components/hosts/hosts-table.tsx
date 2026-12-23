@@ -164,7 +164,7 @@ export function HostsTable({
                 <th className="px-3 py-3 w-10">
                   <input
                     type="checkbox"
-                    className="h-3.5 w-3.5 rounded border-border accent-[hsl(var(--primary))]"
+                    className="h-3.5 w-3.5 rounded-sm border-border accent-[hsl(var(--primary))]"
                     checked={allVisibleSelected}
                     ref={(el) => {
                       if (el) {
@@ -246,7 +246,7 @@ export function HostsTable({
                     <td className="px-3 py-3">
                       <input
                         type="checkbox"
-                        className="h-3.5 w-3.5 rounded border-border accent-[hsl(var(--primary))]"
+                        className="h-3.5 w-3.5 rounded-sm border-border accent-[hsl(var(--primary))]"
                         checked={isSelected}
                         onChange={() => onToggleOne?.(host.id)}
                         aria-label={`Select ${host.ip}`}
@@ -307,7 +307,7 @@ export function HostsTable({
                         {host.services.map((s) => (
                           <span
                             key={s.id}
-                            className="inline-flex items-center rounded border border-border/70 bg-fort-800 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
+                            className="inline-flex items-center rounded-sm border border-border/70 bg-fort-800 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
                             title={s.serviceName ?? undefined}
                           >
                             {s.port}/{s.protocol}
