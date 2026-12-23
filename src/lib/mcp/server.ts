@@ -52,7 +52,7 @@ async function report(load: () => Promise<unknown>) {
 
 // Each stateless request gets a fresh server closed over its own grants.
 export async function serveMcp(request: Request, access: AgentAccess, trace: Diagnostics) {
-  const server = new McpServer({ name: "castrum", version: "0.1.0-alpha.3" });
+  const server = new McpServer({ name: "castrum", version: "0.1.0-beta.1" });
   const registered = new Set<string>();
   const registerTool: McpServer["registerTool"] = (name, config, handler) => {
     registered.add(name);
